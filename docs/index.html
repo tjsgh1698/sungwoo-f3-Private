@@ -882,9 +882,12 @@ async function delLens(id){ const x = LENS.find(l=>l.id===id); if (!x) return; i
     LENS = LENS.filter(l=>l.id!==id); lensImg.delete(id); renderLens(); }
   catch { alert('삭제 실패. 관리자 로그인·인터넷을 확인해 주세요.'); } }
 $('lfile').addEventListener('change', async ()=>{
-  const f = $('lfile').files[0]; if (!f) return; const bm = await createImageBitmap(f); const k = Math.min(1, 1400/Math.max(bm.width,bm.height));
+  const f = $('lfile').files[0]; if (!f) return; const bm = await createImageBitmap(f); const k = Math.min(1, 480/Math.max(bm.width,bm.height));
   const c = document.createElement('canvas'); c.width = Math.round(bm.width*k); c.height = Math.round(bm.height*k); c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
-  lnewImg = c.toDataURL('image/jpeg', .8); lmarks = []; $('limg').src = lnewImg; $('lpick').hidden = $('lpickmsg').hidden = false; $('lsvg').innerHTML = '';
+  // 용량 자동 관리: 480px·q.55 축소, 그래도 120KB 넘으면 품질 더 낮춰 재인코딩
+  lnewImg = c.toDataURL('image/jpeg', .55);
+  for (let q=.45; lnewImg.length > 120*1024*1.37 && q>=.3; q-=.1) lnewImg = c.toDataURL('image/jpeg', q);
+  lmarks = []; $('limg').src = lnewImg; $('lpick').hidden = $('lpickmsg').hidden = false; $('lsvg').innerHTML = '';
 });
 $('lpick').addEventListener('click', e=>{
   const b = $('limg').getBoundingClientRect(), x = (e.clientX-b.left)/b.width, y = (e.clientY-b.top)/b.height;
