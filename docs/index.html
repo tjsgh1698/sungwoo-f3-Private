@@ -489,6 +489,7 @@ async function sb(path, opt = {}){
 let M = [], R = [], MT = [], mesAt = null, PH = new Map(), PHS = new Map();
 const ctHist = new Map();
 /* 사진 캐시(IndexedDB) — 전송량(egress) 절감: 사진은 폰에 한 번만 받고, 바뀐 것만 다시 받음 */
+const _sv = new URLSearchParams(location.search).get('v')||''; if(_sv && localStorage.getItem('f3v')!==_sv){ localStorage.setItem('f3v',_sv); indexedDB.deleteDatabase('f3cache'); }
 const idb = { db:null,
   open(){ return this.db ? Promise.resolve(this.db) : new Promise((res,rej)=>{ const r = indexedDB.open('f3cache',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>{ this.db=r.result; res(this.db); }; r.onerror=()=>rej(r.error); }); },
   async get(k){ try{ const db=await this.open(); return await new Promise((res,rej)=>{ const q=db.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }catch{ return undefined; } },
