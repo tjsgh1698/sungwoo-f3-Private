@@ -68,6 +68,7 @@ main{padding:0 20px 40px}
 .gchip.r{border-color:#e7a1a1;color:var(--bad)}.gchip.y{border-color:#e6c27a;color:var(--unk)}
 .gchip.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .stamp{color:var(--mut);font-size:.85rem;white-space:nowrap}.stamp b{color:var(--ink)}
+.dormant-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:.82rem;color:var(--mut)}.dormant-label{font-weight:700;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:2px 8px;white-space:nowrap}
 select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px 10px;background:#fff;min-height:38px;width:100%;font-size:16px}
 .search{flex:1 1 220px;width:auto}
 /* KPI 줄 */
@@ -292,6 +293,7 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
       <div class="ph"><div class="ph-t"><h1 data-t="사출기별 현황">사출기별 현황</h1><p data-t="MES 작업(지시·양품·불량·효율)과 마지막 조건 기록을 호기별로 봅니다.">MES 작업(지시·양품·불량·효율)과 마지막 조건 기록을 호기별로 봅니다.</p></div><a class="btn pri" href="#new" data-t="+ 기록 등록">+ 기록 등록</a></div>
       <div class="today" id="today"></div>
       <div class="bar"><span id="mchips" class="chips"></span><span class="grow"></span><span class="stamp"><span data-t="MES 자료 시각">MES 자료 시각</span> <b id="mesAt2">-</b></span></div>
+      <div class="dormant-row"><span class="dormant-label">휴동설비</span><span id="dormant-nos"></span></div>
       <div class="bar"><input class="search" id="mq" placeholder="호기, 금형, 제품 검색 · Tìm máy, khuôn, sản phẩm"><span class="vmode" id="vmode"></span><button class="btn" id="refresh" data-t="새로고침">새로고침</button></div>
       <div id="cards"></div>
     </section>
@@ -405,8 +407,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2,'0');
 const fmt = d => d ? `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '-';
-const NOS = [...Array(45)].map((_,i)=>i+1).filter(n=>![29,30].includes(n)); // 29·30 없음
 const DORMANT = new Set([23,27,43]); // 휴동설비
+const NOS = [...Array(45)].map((_,i)=>i+1).filter(n=>![29,30,...DORMANT].includes(n)); // 29·30 없음, 휴동설비 제외
 const TON = {1:350,2:350,3:350,4:350,5:350,6:330,7:380,8:220,9:220,10:700,11:220,12:280,13:600,14:500,15:220,16:240,17:240,18:350,19:220,20:330,21:330,22:650,23:650,24:220,25:300,26:650,27:600,28:600,31:170,32:170,33:200,34:200,35:220,36:240,37:110,38:220,39:110,40:220,41:220,42:110,43:110,44:130,45:200};
 const WORKERS = ['빙','티옌','최관일','롱','이용','후이','칸','토안','두안','황선호'];
 /* ---------- 언어 (한국어/Tiếng Việt) ---------- */
@@ -612,6 +614,7 @@ function renderMachines(){
     <div class="td"><span class="l">${L('오늘 조건 기록')}</span><span class="v">${tr.length}<small>${L('건')}</small></span></div>
     <div class="td"><span class="l">${L('미확인 · 이상')}</span><span class="v">${R.filter(r=>r.status==='미확인').length}<small>· <b style="color:var(--bad)">${R.filter(r=>r.status==='이상').length}</b></small></span></div>`;
   $('mchips').innerHTML = FILTERS.map(([k,t])=>`<button class="gchip ${CHIPC[k]||''}${mf===k?' on':''}" data-mf="${k}">${L(t)} ${M.filter(test[k]).length}${k==='all'?L('대'):''}</button>`).join('');
+  $('dormant-nos').textContent = [...DORMANT].map(n=>`${n}호기`).join(' · ');
   $('cards').classList.toggle('lean', lean);
   $('vmode').innerHTML = [['1','간단히'],['0','자세히']].map(([v,t])=>`<button data-vm="${v}" class="${(v==='1')===lean?'on':''}">${L(t)}</button>`).join('');
   const q = $('mq').value.trim().replace(/호기$/,'');
@@ -621,7 +624,6 @@ function renderMachines(){
     : `<div class="empty">${lang==='vi'?'Không có máy phù hợp':'조건에 맞는 사출기가 없습니다'}</div>`;
 }
 function card(m){
-  if (DORMANT.has(m.no)) return `<div class="mc" style="--c:var(--stop);opacity:.45"><div class="mc-h"><span class="no">${m.no}<small>${L('호기')}</small>${TON[m.no]?`<small class="ton">${TON[m.no]}t</small>`:''}</span><span class="who"><b>-</b></span><span class="pill"><i></i>${L('휴동설비')}</span></div></div>`;
   const s = ST[m.status] || ST.STOP, lr = lastRec(m.no, m.mold) || lastRec(m.no), cur = m.mold ? lastRec(m.no, m.mold) : lr;
   const has = m.status !== 'NONE', eff = m.target ? Math.round(m.prod/m.target*100) : 0, rate = ngRate(m), d = v => has ? v : '-';
   const ctd = m.stdCt && m.ct ? Math.round((m.ct/m.stdCt-1)*100) : null;
