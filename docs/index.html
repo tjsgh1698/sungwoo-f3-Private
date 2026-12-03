@@ -617,8 +617,8 @@ function renderMachines(){
   $('dormant-nos').textContent = [...DORMANT].map(n=>`${n}호기`).join(' · ');
   $('cards').classList.toggle('lean', lean);
   $('vmode').innerHTML = [['1','간단히'],['0','자세히']].map(([v,t])=>`<button data-vm="${v}" class="${(v==='1')===lean?'on':''}">${L(t)}</button>`).join('');
-  const q = $('mq').value.trim().replace(/호기$/,'');
-  const list = M.filter(m=>test[mf](m) && (!q || `${m.no} ${m.mold} ${m.part} ${m.worker}`.includes(q)));
+  const q = $('mq').value.trim().replace(/호기$/,'').toLowerCase();
+  const list = M.filter(m=>test[mf](m) && (!q || `${m.no} ${m.mold} ${m.part} ${m.worker}`.toLowerCase().includes(q)));
   $('cards').innerHTML = list.length ? LANES.map(([t,sub,f])=>{ const ms = list.filter(m=>f(m.no)), all = M.filter(m=>f(m.no)); if (!ms.length) return '';
     return `<section class="lane"><div class="lane-h"><b>${t}</b><span>${sub} · 가동 ${all.filter(m=>m.status==='RUN').length}/${all.length}</span><span class="dots">${all.map(m=>`<i style="--c:var(${(ST[m.status]||ST.STOP)[2]})" title="${m.no}호기 ${(ST[m.status]||ST.STOP)[0]}"></i>`).join('')}</span></div><div class="board">${ms.map(card).join('')}</div></section>`; }).join('')
     : `<div class="empty">${lang==='vi'?'Không có máy phù hợp':'조건에 맞는 사출기가 없습니다'}</div>`;
