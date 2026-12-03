@@ -107,6 +107,8 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 .stats .bad b{color:var(--bad)}
 .rate{display:flex;align-items:center;gap:8px;font-size:.82rem}.rate span{color:var(--mut);white-space:nowrap}.rate .bar2{flex:1;height:6px;border-radius:3px;background:var(--line2);overflow:hidden}.rate .bar2 i{display:block;height:100%;background:var(--ok)}.rate .bar2 i.hi{background:var(--bad)}.rate b{font-variant-numeric:tabular-nums}
 .rgrade{font-size:.72rem;font-weight:700;border-radius:3px;padding:1px 5px;white-space:nowrap}.rg-ok{background:#e6f4ea;color:#1e7e34}.rg-y{background:#fff8e1;color:#b8860b}.rg-warn{background:#fff3e0;color:#e65100}.rg-bad{background:#fdecea;color:#c62828}
+.techcap{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-bottom:12px}.tc-head{font-weight:600;font-size:.93rem;margin-bottom:8px}.tc-name{font-size:1rem;color:var(--fg)}
+.tc-table{border-top:1px solid var(--line);padding-top:6px}.tc-row{display:grid;grid-template-columns:1fr 60px 70px 80px;gap:8px;padding:3px 0;font-size:.82rem;border-bottom:1px solid var(--line)}.tc-row:last-child{border:none}.tc-vol{color:var(--mut);text-align:right}
 .kv{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.84rem}
 .kv span{color:var(--mut);white-space:nowrap}.kv b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
 .lastrec{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:9px;margin-top:1px}
@@ -302,6 +304,7 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
     <section id="v-list" hidden>
       <div class="ph"><div class="ph-t"><h1 data-t="조건변경 기록">조건변경 기록</h1><p data-t="사출기사가 등록한 조건 변경을 날짜·호기·기사별로 찾습니다.">사출기사가 등록한 조건 변경을 날짜·호기·기사별로 찾습니다.</p></div><a class="btn pri" href="#new" data-t="+ 기록 등록">+ 기록 등록</a></div>
       <div class="kpis" id="lkpis"></div>
+      <div id="ltech"></div>
       <div class="bar"><span id="lper" class="chips"></span><input class="search" id="lq" placeholder="검색 · Tìm khuôn, sản phẩm, nhân viên"></div>
       <div class="sels"><select id="lno"></select><select id="lw"></select><select id="ls"></select><select id="lk"></select></div>
       <div class="lh"><b>기록 <span id="lcnt"></span></b><select id="lsort"><option value="new">최신 일시순</option><option value="old">오래된 일시순</option><option value="no">사출기 번호순</option></select></div>
@@ -548,10 +551,8 @@ const lastRec = (no, mold) => R.filter(r=>r.machine===no && (!mold || r.mold===m
 const ngRate = m => (m.prod+m.ng) ? m.ng/(m.prod+m.ng)*100 : 0;
 const rateGrade = (rate, hasProd) => {
   if (!hasProd) return null;
-  if (rate < 4)  return {label:'정상',   cls:'rg-ok'};
-  if (rate < 11) return {label:'준수',   cls:'rg-y'};
-  if (rate < 21) return {label:'확인필요', cls:'rg-warn'};
-  return              {label:'확인필수', cls:'rg-bad'};
+  if (rate < 4) return {label:'정상', cls:'rg-ok'};
+  return             {label:'확인필요', cls:'rg-warn'};
 };
 const MK = { pad:['흡착패드 교체','pad',CFG.padWarnDays], clean:['금형 세척','clean',CFG.cleanWarnDays], etc:['기타 정비','etc',0] };
 const lastMaint = (no, kind) => MT.filter(m=>m.machine===no && m.kind===kind).sort((a,b)=>b._at-a._at)[0];
@@ -682,6 +683,25 @@ function renderList(){
   $('lkpis').innerHTML = [['조회 기록',r.length,'건'],['사출기',new Set(r.map(x=>x.machine)).size,`/ ${NOS.length}대`],['금형',new Set(r.map(x=>x.mold)).size,'개'],['이상 보고',r.filter(x=>x.status==='이상').length,'건']]
     .map(([l,v,u])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div></div>`).join('');
   $('lcnt').textContent = r.length + '건';
+  // 기사 능력치 (관리자 전용, 기사 선택 시)
+  let techHtml = '';
+  if (auth && w) {
+    const tgrd = ng => ng < 4 ? {label:'정상',cls:'rg-ok'} : ng < 11 ? {label:'준수',cls:'rg-y'} : ng < 21 ? {label:'확인필요',cls:'rg-warn'} : {label:'확인필수',cls:'rg-bad'};
+    const tr = R.filter(x => x.technician === w);
+    const stats = tr.map(x=>({r:x,cs:condStat(x)})).filter(({cs})=>cs&&cs.vol>=MINVOL);
+    if (stats.length) {
+      const byMold = new Map();
+      stats.forEach(({r,cs})=>{ const mk=r.mold||'(미입력)'; const a=byMold.get(mk)||{prod:0,bad:0}; a.prod+=cs.prod; a.bad+=cs.bad; byMold.set(mk,a); });
+      let tp=0,tb=0; byMold.forEach(a=>{tp+=a.prod;tb+=a.bad;});
+      const ovng = (tp+tb)>0 ? tb/(tp+tb)*100 : 0; const og=tgrd(ovng);
+      const moldRows = [...byMold.entries()].filter(([,a])=>(a.prod+a.bad)>=MINVOL).sort((a,b)=>(b[1].prod+b[1].bad)-(a[1].prod+a[1].bad))
+        .map(([mold,a])=>{ const vol=a.prod+a.bad,ng=a.bad/vol*100,g=tgrd(ng); return `<div class="tc-row"><span>${esc(mold)}</span><span>${ng.toFixed(1)}%</span><span class="rgrade ${g.cls}">${g.label}</span><span class="tc-vol">${vol.toLocaleString()}</span></div>`; }).join('');
+      techHtml = `<div class="techcap"><div class="tc-head"><span class="tc-name">${esc(w)}</span> 기사 능력치<span class="rgrade ${og.cls}" style="margin-left:8px">${og.label}</span><small style="margin-left:8px;color:var(--mut)">전체 불량률 ${ovng.toFixed(1)}% · 생산 ${(tp+tb).toLocaleString()}</small></div>${moldRows?`<div class="tc-table">${moldRows}</div>`:''}</div>`;
+    } else if (tr.length) {
+      techHtml = `<div class="techcap"><div class="tc-head"><span class="tc-name">${esc(w)}</span> 기사 능력치 <small style="color:var(--mut)">생산 데이터 부족 (${MINVOL}개 미만)</small></div></div>`;
+    }
+  }
+  $('ltech').innerHTML = techHtml;
   const wd = ['일','월','화','수','목','금','토'];
   $('recs').innerHTML = r.length ? `<li class="rrow rhead"><span>일시</span><span>호기</span><span>금형 · 제품</span><span>기사</span><span>사유</span><span>조건</span><span>상태</span></li>` +
     r.slice(0,300).map(x=>`<li><div class="rrow${lf.open===x.id?' open':''}" data-open="${esc(x.id)}">
