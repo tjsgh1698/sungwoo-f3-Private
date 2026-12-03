@@ -106,6 +106,7 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 .stats span{display:block;font-size:.72rem;color:var(--mut)}.stats b{font-size:1rem;font-variant-numeric:tabular-nums}
 .stats .bad b{color:var(--bad)}
 .rate{display:flex;align-items:center;gap:8px;font-size:.82rem}.rate span{color:var(--mut);white-space:nowrap}.rate .bar2{flex:1;height:6px;border-radius:3px;background:var(--line2);overflow:hidden}.rate .bar2 i{display:block;height:100%;background:var(--ok)}.rate .bar2 i.hi{background:var(--bad)}.rate b{font-variant-numeric:tabular-nums}
+.rgrade{font-size:.72rem;font-weight:700;border-radius:3px;padding:1px 5px;white-space:nowrap}.rg-ok{background:#e6f4ea;color:#1e7e34}.rg-y{background:#fff8e1;color:#b8860b}.rg-warn{background:#fff3e0;color:#e65100}.rg-bad{background:#fdecea;color:#c62828}
 .kv{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.84rem}
 .kv span{color:var(--mut);white-space:nowrap}.kv b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
 .lastrec{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:9px;margin-top:1px}
@@ -545,6 +546,13 @@ async function load(){
 }
 const lastRec = (no, mold) => R.filter(r=>r.machine===no && (!mold || r.mold===mold)).sort((a,b)=>b._at-a._at)[0];
 const ngRate = m => (m.prod+m.ng) ? m.ng/(m.prod+m.ng)*100 : 0;
+const rateGrade = (rate, hasProd) => {
+  if (!hasProd) return null;
+  if (rate < 4)  return {label:'정상',   cls:'rg-ok'};
+  if (rate < 11) return {label:'준수',   cls:'rg-y'};
+  if (rate < 21) return {label:'확인필요', cls:'rg-warn'};
+  return              {label:'확인필수', cls:'rg-bad'};
+};
 const MK = { pad:['흡착패드 교체','pad',CFG.padWarnDays], clean:['금형 세척','clean',CFG.cleanWarnDays], etc:['기타 정비','etc',0] };
 const lastMaint = (no, kind) => MT.filter(m=>m.machine===no && m.kind===kind).sort((a,b)=>b._at-a._at)[0];
 const mkey = s => String(s||'').toUpperCase().replace(/[^0-9]/g,'');   // 금형번호 숫자만 비교(SW2680 ↔ 2680 매칭)
@@ -637,7 +645,7 @@ function card(m){
       ${m.status!=='RUN'&&m.alarm?`<div class="alert" style="background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c)">${esc(m.alarm)}${m.since?' · '+fmt(new Date(m.since))+(lang==='vi'?'':'부터'):''}</div>`:''}
       ${isBad(m)?`<div class="alert">${L('불량 높음 · 실불량')} ${rate.toFixed(1)}%</div>`:''}
       <div class="stats"><div><span>${L('지시')}</span><b>${d(m.target.toLocaleString())}</b></div><div><span>${L('양품')}</span><b>${d(m.prod.toLocaleString())}</b></div><div class="${m.ng?'bad':''}"><span>${L('불량')}</span><b>${d(m.ng.toLocaleString())}</b></div><div><span>C/T</span><b>${has&&m.ct?m.ct+'s':'-'}${ctd!==null?` <span class="tag ${ctd>5?'':'g'}">${ctd>0?'+':''}${ctd}%</span>`:''}</b></div></div>
-      <div class="rate"><span>${L('불량률')}</span><span class="bar2"><i class="${isBad(m)?'hi':''}" style="width:${has?Math.min(100,rate*10):0}%"></i></span><b class="${isBad(m)?'red':''}" style="${isBad(m)?'color:var(--bad)':''}">${d(rate.toFixed(2)+'%')}</b></div>
+      <div class="rate"><span>${L('불량률')}</span><span class="bar2"><i class="${isBad(m)?'hi':''}" style="width:${has?Math.min(100,rate*10):0}%"></i></span><b class="${isBad(m)?'red':''}" style="${isBad(m)?'color:var(--bad)':''}">${d(rate.toFixed(2)+'%')}</b>${(()=>{const g=rateGrade(rate,has&&(m.prod+m.ng)>=20);return g?`<span class="rgrade ${g.cls}">${g.label}</span>`:''})()}</div>
       ${(()=>{ if (m.status!=='RUN'||!mold) return ''; const r=lastMaintMold(mold,'clean'); if(!r) return ''; const dd=daysAgo(r._at), warn=CFG.cleanWarnDays&&dd>=CFG.cleanWarnDays;
         return `<div class="cleanchip${warn?' warn':''}"><span>${L('금형 세척')}</span><b>${fmt(r._at)}</b><em>${dd}${lang==='vi'?' '+L('일 전'):'일 전'}${warn?' · '+L('초과'):''}</em></div>`; })()}
       <div class="kv"><span>C/T ${lang==='vi'?'chuẩn · thực':'기준 · 실'}</span><b>${has&&m.stdCt?m.stdCt+'s':'-'} · ${has&&m.ct?m.ct+'s':'-'} ${ctd!==null?`<span class="tag ${ctd>5?'':'g'}">${ctd>0?'+':''}${ctd}%</span>`:''}</b></div>
