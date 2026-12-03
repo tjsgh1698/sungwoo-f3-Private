@@ -756,7 +756,14 @@ function renderGroup(kind){
   $('gdesc').textContent = kind==='engineers' ? '기사별로 등록한 조건 기록을 모아 봅니다.' : '같은 금형의 기록을 모아 봅니다. 누르면 그 금형 기록만 보입니다.';
   $('gtitle').textContent = kind==='engineers' ? '사출기사별 기록' : '동일 금형 기록';
   const g = new Map(); R.forEach(r=>{ const k = r[key]||'(미입력)'; const a = g.get(k)||{n:0,last:r,bad:0,machines:new Set(),prod:r.product}; a.n++; if(r._at>a.last._at)a.last=r; if(r.status==='이상')a.bad++; a.machines.add(r.machine); g.set(k,a); });
-  $('grp').innerHTML = [...g.entries()].sort((a,b)=>b[1].last._at-a[1].last._at).map(([k,a])=>`<a href="#list" data-gk="${key}" data-gv="${esc(k)}"><b>${esc(k)}</b> · ${a.n}건${a.bad?` · <span style="color:var(--bad)">이상 ${a.bad}</span>`:''}<span>${key==='mold'?esc(a.prod)+' · ':''}${[...a.machines].sort((x,y)=>x-y).slice(0,6).map(n=>n+'호기').join(', ')}</span><span>마지막 ${fmt(a.last._at)}</span></a>`).join('');
+  const tgrd4 = ng => ng < 4 ? {label:'정상',cls:'rg-ok'} : ng < 11 ? {label:'준수',cls:'rg-y'} : ng < 21 ? {label:'확인필요',cls:'rg-warn'} : {label:'확인필수',cls:'rg-bad'};
+  const techGrade = (w) => { if (!auth || kind!=='engineers') return '';
+    const stats = R.filter(x=>x.technician===w).map(x=>condStat(x)).filter(cs=>cs&&cs.vol>=MINVOL);
+    if (!stats.length) return '';
+    let tp=0,tb=0; stats.forEach(cs=>{tp+=cs.prod;tb+=cs.bad;});
+    const ng=(tp+tb)>0?tb/(tp+tb)*100:0; const g=tgrd4(ng);
+    return `<span class="rgrade ${g.cls}" style="margin-left:6px">${g.label} ${ng.toFixed(1)}%</span>`; };
+  $('grp').innerHTML = [...g.entries()].sort((a,b)=>b[1].last._at-a[1].last._at).map(([k,a])=>`<a href="#list" data-gk="${key}" data-gv="${esc(k)}"><b>${esc(k)}</b>${techGrade(k)} · ${a.n}건${a.bad?` · <span style="color:var(--bad)">이상 ${a.bad}</span>`:''}<span>${key==='mold'?esc(a.prod)+' · ':''}${[...a.machines].sort((x,y)=>x-y).slice(0,6).map(n=>n+'호기').join(', ')}</span><span>마지막 ${fmt(a.last._at)}</span></a>`).join('');
 }
 
 /* ---------- 기록 등록 (일지식 단별 조건) ---------- */
