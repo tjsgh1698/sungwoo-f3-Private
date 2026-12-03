@@ -405,7 +405,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2,'0');
 const fmt = d => d ? `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '-';
-const NOS = [...Array(45)].map((_,i)=>i+1).filter(n=>![29,30,23,27,43].includes(n)); // 29·30 없음, 23·27·43 휴동설비
+const NOS = [...Array(45)].map((_,i)=>i+1).filter(n=>![29,30].includes(n)); // 29·30 없음
+const DORMANT = new Set([23,27,43]); // 휴동설비
 const TON = {1:350,2:350,3:350,4:350,5:350,6:330,7:380,8:220,9:220,10:700,11:220,12:280,13:600,14:500,15:220,16:240,17:240,18:350,19:220,20:330,21:330,22:650,23:650,24:220,25:300,26:650,27:600,28:600,31:170,32:170,33:200,34:200,35:220,36:240,37:110,38:220,39:110,40:220,41:220,42:110,43:110,44:130,45:200};
 const WORKERS = ['빙','티옌','최관일','롱','이용','후이','칸','토안','두안','황선호'];
 /* ---------- 언어 (한국어/Tiếng Việt) ---------- */
@@ -476,7 +477,7 @@ const GROUPS = [
   ['온도', ['cylinderTemperature','runner','water','hydraulicOilTemperature']],
   ['냉각 · 기타', ['coolingTime','pressure']]
 ];
-const ST = { RUN:['가동 중','Đang chạy','--run'], ALARM:['알람','Cảnh báo','--alarm'], MOLD:['금형 교체','Thay khuôn','--mold'], STOP:['비가동','Dừng','--alarm'], PLAN:['계획 정지','Dừng KH','--stop'], NONE:['MES 대기','Chờ MES','--stop'] };
+const ST = { RUN:['가동 중','Đang chạy','--run'], ALARM:['알람','Cảnh báo','--alarm'], MOLD:['금형 교체','Thay khuôn','--mold'], STOP:['비가동','Dừng','--alarm'], PLAN:['계획 정지','Dừng KH','--stop'], NONE:['MES 대기','Chờ MES','--stop'], IDLE:['휴동설비','Nghỉ','--stop'] };
 
 /* ---------- 데이터 ---------- */
 let auth = null;
@@ -620,6 +621,7 @@ function renderMachines(){
     : `<div class="empty">${lang==='vi'?'Không có máy phù hợp':'조건에 맞는 사출기가 없습니다'}</div>`;
 }
 function card(m){
+  if (DORMANT.has(m.no)) return `<div class="mc" style="--c:var(--stop);opacity:.45"><div class="mc-h"><span class="no">${m.no}<small>${L('호기')}</small>${TON[m.no]?`<small class="ton">${TON[m.no]}t</small>`:''}</span><span class="who"><b>-</b></span><span class="pill"><i></i>${L('휴동설비')}</span></div></div>`;
   const s = ST[m.status] || ST.STOP, lr = lastRec(m.no, m.mold) || lastRec(m.no), cur = m.mold ? lastRec(m.no, m.mold) : lr;
   const has = m.status !== 'NONE', eff = m.target ? Math.round(m.prod/m.target*100) : 0, rate = ngRate(m), d = v => has ? v : '-';
   const ctd = m.stdCt && m.ct ? Math.round((m.ct/m.stdCt-1)*100) : null;
