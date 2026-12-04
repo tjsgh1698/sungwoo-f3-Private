@@ -968,14 +968,22 @@ $('lform').addEventListener('submit', async e=>{
 });
 
 /* ---------- 재고 현황 ---------- */
-async function renderStock(){
+let _stockCache=null,_stockCacheAt=0;
+async function renderStock(force){
   if(!auth){$('stock-wrap').innerHTML='<div class="empty">관리자 로그인 후 확인할 수 있습니다.</div>';return;}
+  const AGE=10*60*1000;
+  if(!force&&_stockCache&&Date.now()-_stockCacheAt<AGE){renderStockUI(_stockCache);return;}
   $('stock-wrap').innerHTML='<div class="empty">로딩 중…</div>';
   try{
-    const r=await fetch(`${CFG.sb.url}/rest/v1/stock_live?select=item_code,depot_code,item_name,qty,last_upd&order=item_code,qty.desc&limit=2000`,{headers:{apikey:CFG.sb.key,'content-type':'application/json'}});
+    const r=await fetch(`${CFG.sb.url}/rest/v1/stock_live?select=item_code,depot_code,item_name,qty,last_upd&order=item_code,qty.desc&limit=2000`,{headers:{apikey:CFG.sb.key,'content-type':'application/json','Accept-Encoding':'gzip'}});
     if(!r.ok){const e2=await r.json().catch(()=>({}));throw new Error(r.status+' '+(e2.message||e2.hint||''))}
     const data=await r.json();
-    if(!data.length){$('stock-wrap').innerHTML='<div class="empty">재고 데이터 없음 (업로더 적용 후 10분 대기)</div>';return;}
+    _stockCache=data;_stockCacheAt=Date.now();
+    renderStockUI(data);
+  }catch(e){$('stock-wrap').innerHTML='<div class="empty">로드 실패: '+e.message+'</div>';}
+}
+function renderStockUI(data){
+  if(!data.length){$('stock-wrap').innerHTML='<div class="empty">재고 데이터 없음 (업로더 적용 후 10분 대기)</div>';return;}
     // 창고 정의 (3개만)
     const DEPOTS=[['P301','3공장사출'],['P504','3공장조립'],['P202','2공장']];
     const DCODES=DEPOTS.map(d=>d[0]);
@@ -1044,7 +1052,6 @@ async function renderStock(){
     };
     renderRows('');
     document.getElementById('stk-q').addEventListener('input',e=>renderRows(e.target.value.trim()));
-  }catch(e){$('stock-wrap').innerHTML=`<div class="empty">로드 실패: ${e.message}</div>`;}
 }
 function updateStockNav(){
   const ne=document.getElementById('nav-stock'),ns=document.getElementById('nsec-stock');
