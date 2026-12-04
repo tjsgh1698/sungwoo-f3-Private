@@ -76,14 +76,14 @@ try {
 } catch {}
 # ---- 재고현황(TB_DEPOT_STOCK): 관리자 전용 사이트 뷰 + 클로드 분석 ----
 try {
- $ssql="SELECT s.ITEM_CODE,i.ITEM_NAME AS item_name,SUM(s.STOCK_QTY) AS qty,COUNT(*) AS lot_cnt,MAX(s.UPD_DT) AS last_upd FROM TB_DEPOT_STOCK s LEFT JOIN TB_BASE_ITEM i ON i.MILL_CD=s.MILL_CD AND i.ITEM_CODE=s.ITEM_CODE WHERE s.PLANT_CODE='03' AND s.STOCK_QTY>0 GROUP BY s.ITEM_CODE,i.ITEM_NAME ORDER BY qty DESC"
+ $ssql="SELECT s.ITEM_CODE,s.DEPOT_CODE,MAX(i.ITEM_NAME) AS item_name,SUM(s.STOCK_QTY) AS qty,MAX(s.UPD_DT) AS last_upd FROM TB_DEPOT_STOCK s LEFT JOIN TB_BASE_ITEM i ON i.MILL_CD=s.MILL_CD AND i.ITEM_CODE=s.ITEM_CODE WHERE s.DEPOT_CODE IN('J301','P504','P301','P202','P401','M602') AND s.ITEM_CODE IN(SELECT DISTINCT r.ITEM_CODE FROM TB_PROD_RESULT r JOIN TB_BASE_EQUIP e ON e.MILL_CD=r.MILL_CD AND e.EQUIP_CODE=r.EQUIP_CODE WHERE e.PLANT_CODE='03' AND r.START_DT>=CONVERT(varchar(8),DATEADD(day,-90,GETDATE()),112) AND r.ITEM_CODE IS NOT NULL) AND s.STOCK_QTY>0 GROUP BY s.ITEM_CODE,s.DEPOT_CODE ORDER BY s.ITEM_CODE,qty DESC"
  $scn=New-Object System.Data.SqlClient.SqlConnection("Server=192.168.2.5,6331;Database=SUNGWOO_DBF;User Id=$u;Password=$p;Encrypt=False;TrustServerCertificate=True;Connect Timeout=20")
  $scn.Open();$scmd=$scn.CreateCommand();$scmd.CommandText=$ssql;$scmd.CommandTimeout=60
  $stb=New-Object System.Data.DataTable;$stb.Load($scmd.ExecuteReader());$scn.Close()
- $srows=foreach($r in $stb.Rows){ [pscustomobject][ordered]@{ item_code=[string]$r.ITEM_CODE; item_name=$(if($r.item_name -is [DBNull]){""}else{[string]$r.item_name}); qty=[int]$r.qty; lot_cnt=[int]$r.lot_cnt; last_upd=$(if($r.last_upd -is [DBNull]){$null}else{([datetime]$r.last_upd).ToString("yyyy-MM-ddTHH:mm:ss")+"+09:00"}); updated_at=$now } }
+ $srows=foreach($r in $stb.Rows){ [pscustomobject][ordered]@{ item_code=[string]$r.ITEM_CODE; depot_code=[string]$r.DEPOT_CODE; item_name=$(if($r.item_name -is [DBNull]){""}else{[string]$r.item_name}); qty=[int]$r.qty; last_upd=$(if($r.last_upd -is [DBNull]){$null}else{([datetime]$r.last_upd).ToString("yyyy-MM-ddTHH:mm:ss")+"+09:00"}); updated_at=$now } }
  if (@($srows).Count -gt 0) {
   $sjson=ConvertTo-Json @($srows) -Depth 4
-  Invoke-RestMethod -UseBasicParsing -Method Post -Uri "$sb/stock_live?on_conflict=item_code" -Headers @{apikey=$k;Authorization="Bearer $k";Prefer="resolution=merge-duplicates,return=minimal"} -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($sjson)) | Out-Null
+  Invoke-RestMethod -UseBasicParsing -Method Post -Uri "$sb/stock_live?on_conflict=item_code,depot_code" -Headers @{apikey=$k;Authorization="Bearer $k";Prefer="resolution=merge-duplicates,return=minimal"} -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($sjson)) | Out-Null
  }
 } catch {}
 Set-Content -Path "C:\Users\pc\mes_out.txt" -Value ((Get-Date).ToString("s")+" OK ROWS "+@($rows).Count+" STATUS "+$resp.StatusCode+" PHOTO+"+$up+" PHIST+"+$ph) -Encoding UTF8
