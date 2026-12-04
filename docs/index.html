@@ -976,8 +976,8 @@ async function renderStock(){
     if(!r.ok){const e2=await r.json().catch(()=>({}));throw new Error(r.status+' '+(e2.message||e2.hint||''))}
     const data=await r.json();
     if(!data.length){$('stock-wrap').innerHTML='<div class="empty">재고 데이터 없음 (업로더 적용 후 10분 대기)</div>';return;}
-    // 창고 정의
-    const DEPOTS=[['J301','완제품창고'],['P504','3공장조립'],['P301','3공장사출'],['P202','2공장'],['P401','4공장'],['M602','4공장조립']];
+    // 창고 정의 (3개만)
+    const DEPOTS=[['P301','3공장사출'],['P504','3공장조립'],['P202','2공장']];
     const DCODES=DEPOTS.map(d=>d[0]);
     // 현재 가동 품번
     const runCodes=new Set((typeof M!=='undefined'?M:[]).filter(m=>m.status==='RUN'&&m.item_code).map(m=>String(m.item_code)));
@@ -1010,23 +1010,26 @@ async function renderStock(){
       return getTotal(b)-getTotal(a);
     });
     const runList=sorted.filter(g=>g.running);
-    const DC_LABEL={'J301':'완','P504':'조립','P301':'사출','P202':'2공','P401':'4공','M602':'4조'};
-    const qcell=q=>q?`<td class="num">${q.toLocaleString()}</td>`:`<td class="num" style="color:var(--mut)">-</td>`;
-    const lrDetail=(row,side)=>row?side+': '+DCODES.filter(dc=>row.depots[dc]).map(dc=>(DC_LABEL[dc]||dc)+' '+row.depots[dc].toLocaleString()).join(' \xb7 '):'';
+    const qcell=q=>q?'<td class="num">'+q.toLocaleString()+'</td>':'<td class="num" style="color:var(--mut)">-</td>';
     const mkRow=g=>{
       const lhRow=g.rows.find(r=>r.lr==='LH'), rhRow=g.rows.find(r=>r.lr==='RH');
       const hasLR=lhRow||rhRow;
       const upd=g.upd?new Date(g.upd).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'-';
+      const total=getTotal(g);
       if(hasLR){
-        const lrText=[lrDetail(lhRow,'LH'),lrDetail(rhRow,'RH')].filter(Boolean).join(' / ');
-        const totalRow='<tr class="'+(g.running?'run-row':'')+'"><td rowspan="2"><b>'+esc(g.base)+'</b></td>'+DCODES.map(dc=>qcell(g.totalDepots[dc]||0)).join('')+'<td class="num" style="font-weight:700">'+getTotal(g).toLocaleString()+'</td><td class="mut" rowspan="2">'+upd+'</td></tr>';
-        const lrRow='<tr class="'+(g.running?'run-row':'')+'"><td colspan="'+(DCODES.length+1)+'" style="padding:2px 10px 4px;font-size:.78rem;color:var(--mut)">'+lrText+'</td></tr>';
-        return totalRow+lrRow;
+        const cells=DCODES.map(dc=>{
+          const lh=lhRow?lhRow.depots[dc]||0:0;
+          const rh=rhRow?rhRow.depots[dc]||0:0;
+          return qcell(lh)+qcell(rh);
+        }).join('');
+        return '<tr class="'+(g.running?'run-row':'')+'"><td><b>'+esc(g.base)+'</b></td>'+cells+'<td class="num" style="font-weight:700">'+total.toLocaleString()+'</td><td class="mut">'+upd+'</td></tr>';
       }
       const single=g.rows[0];
-      return `<tr class="${g.running?'run-row':''}"><td>${esc(g.base)}</td>${DCODES.map(dc=>qcell(single?single.depots[dc]:0)).join('')}<td class="num" style="font-weight:700">${getTotal(g).toLocaleString()}</td><td class="mut">${upd}</td></tr>`;
+      const cells=DCODES.map(dc=>{const q=single?single.depots[dc]||0:0;return '<td colspan="2" class="num">'+(q?q.toLocaleString():'-')+'</td>';}).join('');
+      return '<tr class="'+(g.running?'run-row':'')+'"><td>'+esc(g.base)+'</td>'+cells+'<td class="num" style="font-weight:700">'+total.toLocaleString()+'</td><td class="mut">'+upd+'</td></tr>';
     };
-    const thead=`<thead><tr><th>품명</th>${DEPOTS.map(([,n])=>`<th class="num">${n}</th>`).join('')}<th class="num">합계</th><th>업데이트</th></tr></thead>`;
+    const colCount=DCODES.length*2+3;
+    const thead='<thead><tr><th rowspan="2">품명</th>'+DEPOTS.map(([,n])=>'<th colspan="2" class="num">'+n+'</th>').join('')+'<th rowspan="2" class="num">합계</th><th rowspan="2">업데이트</th></tr><tr>'+DEPOTS.map(()=>'<th class="num" style="font-size:.78rem;padding:3px 6px;color:var(--mut)">LH</th><th class="num" style="font-size:.78rem;padding:3px 6px;color:var(--mut)">RH</th>').join('')+'</tr></thead>';
     let html='';
     if(runList.length)html+=`<div class="stk-sec">🏃 현재 사출 중 ${runList.length}품목</div><div style="overflow-x:auto;margin-bottom:16px"><table class="stk-tbl">${thead}<tbody>${runList.map(g=>mkRow(g)).join('')}</tbody></table></div>`;
     html+=`<div class="stk-sec">전체 재고 · ${groups.size}품목</div>`;
@@ -1035,7 +1038,7 @@ async function renderStock(){
     $('stock-wrap').innerHTML=html;
     const renderRows=q=>{
       const f=q?sorted.filter(g=>g.base.includes(q)):sorted;
-      document.getElementById('stk-tbody').innerHTML=f.map(g=>mkRow(g)).join('')||`<tr><td colspan="${DCODES.length+3}" style="text-align:center;color:var(--mut)">검색 결과 없음</td></tr>`;
+      document.getElementById('stk-tbody').innerHTML=f.map(g=>mkRow(g)).join('')||'<tr><td colspan="'+colCount+'" style="text-align:center;color:var(--mut)">검색 결과 없음</td></tr>';
     };
     renderRows('');
     document.getElementById('stk-q').addEventListener('input',e=>renderRows(e.target.value.trim()));
