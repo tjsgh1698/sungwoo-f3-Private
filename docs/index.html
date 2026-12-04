@@ -986,7 +986,7 @@ async function renderStock(){
       document.getElementById('stk-tbody').innerHTML=rows||'<tr><td colspan="5" style="text-align:center;color:var(--c-mut)">검색 결과 없음</td></tr>';
       document.getElementById('stk-cnt').textContent=`총 ${f.length}개 품목 · 재고 합계 ${f.reduce((s,d)=>s+d.qty,0).toLocaleString()}개`;
     };
-    $('stock-wrap').innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span id="stk-cnt" class="stk-meta" style="flex:1"></span><input id="stk-q" type="search" placeholder="품명·품번 검색" style="padding:5px 10px;border:1px solid var(--c-border);border-radius:6px;background:var(--c-bg2);color:var(--c-text);font-size:13px;width:180px"></div><div style="overflow-x:auto"><table class="stk-tbl"><thead><tr><th>품명</th><th>품번</th><th class="num">재고수량</th><th class="num">LOT수</th><th>업데이트</th></tr></thead><tbody id="stk-tbody"></tbody></table></div>`;
+    $('stock-wrap').innerHTML=`<div style="margin-bottom:10px"><input id="stk-q" type="search" placeholder="품명·품번 검색" style="display:block;width:100%;box-sizing:border-box;padding:8px 14px;border:1px solid var(--c-border);border-radius:8px;background:var(--c-bg2);color:var(--c-text);font-size:14px"></div><div style="margin-bottom:6px"><span id="stk-cnt" class="stk-meta"></span></div><div style="overflow-x:auto"><table class="stk-tbl"><thead><tr><th>품명</th><th>품번</th><th class="num">재고수량</th><th class="num">LOT수</th><th>업데이트</th></tr></thead><tbody id="stk-tbody"></tbody></table></div>`;
     renderRows('');
     document.getElementById('stk-q').addEventListener('input',e=>renderRows(e.target.value.trim()));
   }catch(e){$('stock-wrap').innerHTML=`<div class="empty">로드 실패: ${e.message}</div>`;}
