@@ -976,12 +976,19 @@ async function renderStock(){
     if(!r.ok){const e2=await r.json().catch(()=>({}));throw new Error(r.status+' '+(e2.message||e2.hint||''))}
     const data=await r.json();
     if(!data.length){$('stock-wrap').innerHTML='<div class="empty">재고 데이터 없음 (업로더 적용 후 10분 대기)</div>';return;}
-    const rows=data.map(d=>{
-      const upd=d.last_upd?new Date(d.last_upd):null;
-      const updStr=upd?upd.toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'-';
-      return `<tr><td>${esc(d.item_name||d.item_code)}</td><td>${esc(d.item_code)}</td><td class="num">${d.qty.toLocaleString()}</td><td class="num">${d.lot_cnt}</td><td class="mut">${updStr}</td></tr>`;
-    }).join('');
-    $('stock-wrap').innerHTML=`<div class="stk-meta">총 ${data.length}개 품목 · 재고 합계 ${data.reduce((s,d)=>s+d.qty,0).toLocaleString()}개</div><div style="overflow-x:auto"><table class="stk-tbl"><thead><tr><th>품명</th><th>품번</th><th class="num">재고수량</th><th class="num">LOT수</th><th>업데이트</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    const renderRows=(q)=>{
+      const f=q?data.filter(d=>(d.item_name||'').includes(q)||d.item_code.includes(q)):data;
+      const rows=f.map(d=>{
+        const upd=d.last_upd?new Date(d.last_upd):null;
+        const updStr=upd?upd.toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'-';
+        return `<tr><td>${esc(d.item_name||d.item_code)}</td><td>${esc(d.item_code)}</td><td class="num">${d.qty.toLocaleString()}</td><td class="num">${d.lot_cnt}</td><td class="mut">${updStr}</td></tr>`;
+      }).join('');
+      document.getElementById('stk-tbody').innerHTML=rows||'<tr><td colspan="5" style="text-align:center;color:var(--c-mut)">검색 결과 없음</td></tr>';
+      document.getElementById('stk-cnt').textContent=`총 ${f.length}개 품목 · 재고 합계 ${f.reduce((s,d)=>s+d.qty,0).toLocaleString()}개`;
+    };
+    $('stock-wrap').innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span id="stk-cnt" class="stk-meta" style="flex:1"></span><input id="stk-q" type="search" placeholder="품명·품번 검색" style="padding:5px 10px;border:1px solid var(--c-border);border-radius:6px;background:var(--c-bg2);color:var(--c-text);font-size:13px;width:180px"></div><div style="overflow-x:auto"><table class="stk-tbl"><thead><tr><th>품명</th><th>품번</th><th class="num">재고수량</th><th class="num">LOT수</th><th>업데이트</th></tr></thead><tbody id="stk-tbody"></tbody></table></div>`;
+    renderRows('');
+    document.getElementById('stk-q').addEventListener('input',e=>renderRows(e.target.value.trim()));
   }catch(e){$('stock-wrap').innerHTML=`<div class="empty">로드 실패: ${e.message}</div>`;}
 }
 function updateStockNav(){
