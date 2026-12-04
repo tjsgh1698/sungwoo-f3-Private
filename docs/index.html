@@ -108,7 +108,7 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 .rate{display:flex;align-items:center;gap:8px;font-size:.82rem}.rate span{color:var(--mut);white-space:nowrap}.rate .bar2{flex:1;height:6px;border-radius:3px;background:var(--line2);overflow:hidden}.rate .bar2 i{display:block;height:100%;background:var(--ok)}.rate .bar2 i.hi{background:var(--bad)}.rate b{font-variant-numeric:tabular-nums}
 .rgrade{font-size:.72rem;font-weight:700;border-radius:3px;padding:1px 5px;white-space:nowrap}.rg-ok{background:#e6f4ea;color:#1e7e34}.rg-y{background:#fff8e1;color:#b8860b}.rg-warn{background:#fff3e0;color:#e65100}.rg-bad{background:#fdecea;color:#c62828}
 .techcap{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-bottom:12px}.tc-head{font-weight:600;font-size:.93rem;margin-bottom:8px}.tc-name{font-size:1rem;color:var(--fg)}
-.stk-tbl{width:100%;border-collapse:collapse;font-size:.87rem}.stk-tbl th,.stk-tbl td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}.stk-tbl th{font-weight:600;color:var(--mut);font-size:.78rem;background:var(--panel)}.stk-tbl td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.stk-tbl td.mut{color:var(--mut);font-size:.78rem}.stk-meta{font-size:.82rem;color:var(--mut);padding:8px 0 12px}
+.stk-tbl{width:100%;border-collapse:collapse;font-size:.87rem}.stk-tbl th,.stk-tbl td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}.stk-tbl th{font-weight:600;color:var(--mut);font-size:.78rem;background:var(--panel)}.stk-tbl td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.stk-tbl td.mut{color:var(--mut);font-size:.78rem}.stk-meta{font-size:.82rem;color:var(--mut);padding:8px 0 12px}.stk-tbl tr.run-row{background:color-mix(in srgb,var(--run,#16a34a) 8%,transparent)}.stk-sec{font-size:.82rem;font-weight:700;color:var(--mut);padding:12px 0 6px;border-bottom:2px solid var(--line);margin-bottom:4px}
 .tc-table{border-top:1px solid var(--line);padding-top:6px}.tc-row{display:grid;grid-template-columns:1fr 60px 70px 80px;gap:8px;padding:3px 0;font-size:.82rem;border-bottom:1px solid var(--line)}.tc-row:last-child{border:none}.tc-vol{color:var(--mut);text-align:right}
 .kv{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.84rem}
 .kv span{color:var(--mut);white-space:nowrap}.kv b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
@@ -976,17 +976,47 @@ async function renderStock(){
     if(!r.ok){const e2=await r.json().catch(()=>({}));throw new Error(r.status+' '+(e2.message||e2.hint||''))}
     const data=await r.json();
     if(!data.length){$('stock-wrap').innerHTML='<div class="empty">재고 데이터 없음 (업로더 적용 후 10분 대기)</div>';return;}
-    const renderRows=(q)=>{
-      const f=q?data.filter(d=>(d.item_name||'').includes(q)||d.item_code.includes(q)):data;
-      const rows=f.map(d=>{
-        const upd=d.last_upd?new Date(d.last_upd):null;
-        const updStr=upd?upd.toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'-';
-        return `<tr><td>${esc(d.item_name||d.item_code)}</td><td>${esc(d.item_code)}</td><td class="num">${d.qty.toLocaleString()}</td><td class="num">${d.lot_cnt}</td><td class="mut">${updStr}</td></tr>`;
-      }).join('');
-      document.getElementById('stk-tbody').innerHTML=rows||'<tr><td colspan="5" style="text-align:center;color:var(--c-mut)">검색 결과 없음</td></tr>';
-      document.getElementById('stk-cnt').textContent=`총 ${f.length}개 품목 · 재고 합계 ${f.reduce((s,d)=>s+d.qty,0).toLocaleString()}개`;
+    // 현재 가동 품번
+    const runCodes=new Set((typeof M!=='undefined'?M:[]).filter(m=>m.status==='RUN'&&m.item_code).map(m=>String(m.item_code)));
+    // LH/RH 그룹화: item_name 끝 LH/RH 분리
+    const getLR=n=>{const m=String(n||'').match(/[- ](LH|RH)$/i);return m?m[1].toUpperCase():null;};
+    const getBase=n=>String(n||'').replace(/[- ](LH|RH)$/i,'').trim();
+    const groups=new Map();
+    for(const d of data){
+      const name=d.item_name||d.item_code, base=getBase(name), lr=getLR(name);
+      if(!groups.has(base))groups.set(base,{base,lh:null,rh:null,plain:null,running:false,upd:null});
+      const g=groups.get(base);
+      if(runCodes.has(String(d.item_code)))g.running=true;
+      if(lr==='LH')g.lh=d; else if(lr==='RH')g.rh=d; else g.plain=d;
+      if(!g.upd||d.last_upd>g.upd)g.upd=d.last_upd;
+    }
+    const mkRow=(g,cls='')=>{
+      const src=g.lh||g.rh||g.plain;
+      const upd=g.upd?new Date(g.upd).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'-';
+      const lhq=g.lh?g.lh.qty:null, rhq=g.rh?g.rh.qty:null;
+      const total=g.plain?g.plain.qty:((lhq||0)+(rhq||0));
+      const lhCell=lhq!=null?lhq.toLocaleString():'<span style="color:var(--mut)">-</span>';
+      const rhCell=rhq!=null?rhq.toLocaleString():'<span style="color:var(--mut)">-</span>';
+      return `<tr class="${g.running?'run-row':''} ${cls}"><td>${esc(g.base)}</td><td class="num">${total.toLocaleString()}</td><td class="num">${lhCell}</td><td class="num">${rhCell}</td><td class="mut">${upd}</td></tr>`;
     };
-    $('stock-wrap').innerHTML=`<div style="margin-bottom:10px"><input id="stk-q" type="search" placeholder="품명·품번 검색" style="display:block;width:100%;box-sizing:border-box;padding:8px 14px;border:1px solid var(--c-border);border-radius:8px;background:var(--c-bg2);color:var(--c-text);font-size:14px"></div><div style="margin-bottom:6px"><span id="stk-cnt" class="stk-meta"></span></div><div style="overflow-x:auto"><table class="stk-tbl"><thead><tr><th>품명</th><th>품번</th><th class="num">재고수량</th><th class="num">LOT수</th><th>업데이트</th></tr></thead><tbody id="stk-tbody"></tbody></table></div>`;
+    const sorted=[...groups.values()].sort((a,b)=>{
+      if(a.running!==b.running)return a.running?-1:1;
+      const aq=(a.lh?a.lh.qty:0)+(a.rh?a.rh.qty:0)+(a.plain?a.plain.qty:0);
+      const bq=(b.lh?b.lh.qty:0)+(b.rh?b.rh.qty:0)+(b.plain?b.plain.qty:0);
+      return bq-aq;
+    });
+    const runList=sorted.filter(g=>g.running);
+    const thead='<thead><tr><th>품명</th><th class="num">합계</th><th class="num">LH</th><th class="num">RH</th><th>업데이트</th></tr></thead>';
+    let html='';
+    if(runList.length)html+=`<div class="stk-sec">🏃 현재 사출 중 ${runList.length}품목</div><div style="overflow-x:auto;margin-bottom:16px"><table class="stk-tbl">${thead}<tbody>${runList.map(g=>mkRow(g)).join('')}</tbody></table></div>`;
+    html+=`<div class="stk-sec">전체 재고 · ${groups.size}품목 · ${data.reduce((s,d)=>s+d.qty,0).toLocaleString()}개</div>`;
+    html+=`<div style="margin:8px 0 10px"><input id="stk-q" type="search" placeholder="품명 검색" style="display:block;width:100%;box-sizing:border-box;padding:8px 14px;border:1px solid var(--c-border);border-radius:8px;background:var(--c-bg2);color:var(--c-text);font-size:14px"></div>`;
+    html+=`<div style="overflow-x:auto"><table class="stk-tbl">${thead}<tbody id="stk-tbody"></tbody></table></div>`;
+    $('stock-wrap').innerHTML=html;
+    const renderRows=q=>{
+      const f=q?sorted.filter(g=>g.base.includes(q)):sorted;
+      document.getElementById('stk-tbody').innerHTML=f.map(g=>mkRow(g)).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--mut)">검색 결과 없음</td></tr>';
+    };
     renderRows('');
     document.getElementById('stk-q').addEventListener('input',e=>renderRows(e.target.value.trim()));
   }catch(e){$('stock-wrap').innerHTML=`<div class="empty">로드 실패: ${e.message}</div>`;}
