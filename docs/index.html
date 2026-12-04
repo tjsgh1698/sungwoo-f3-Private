@@ -972,8 +972,8 @@ async function renderStock(){
   if(!auth){$('stock-wrap').innerHTML='<div class="empty">관리자 로그인 후 확인할 수 있습니다.</div>';return;}
   $('stock-wrap').innerHTML='<div class="empty">로딩 중…</div>';
   try{
-    const r=await sb('stock_live?select=item_code,item_name,qty,lot_cnt,last_upd&order=qty.desc&limit=500');
-    if(!r.ok)throw new Error(r.status);
+    const r=await fetch(`${CFG.sb.url}/rest/v1/stock_live?select=item_code,item_name,qty,lot_cnt,last_upd&order=qty.desc&limit=500`,{headers:{apikey:CFG.sb.key,'content-type':'application/json'}});
+    if(!r.ok){const e2=await r.json().catch(()=>({}));throw new Error(r.status+' '+(e2.message||e2.hint||''))}
     const data=await r.json();
     if(!data.length){$('stock-wrap').innerHTML='<div class="empty">재고 데이터 없음 (업로더 적용 후 10분 대기)</div>';return;}
     const rows=data.map(d=>{
