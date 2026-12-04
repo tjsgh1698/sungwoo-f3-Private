@@ -1030,7 +1030,8 @@ async function renderStock(){
     };
     const colCount=DCODES.length*2+3;
     const DSHORT={'P301':'사출','P504':'조립','P202':'2공'};
-    const thead='<thead><tr><th>품명</th>'+DCODES.map(dc=>'<th class="num" style="font-size:.8rem">'+DSHORT[dc]+'&thinsp;LH</th><th class="num" style="font-size:.8rem">'+DSHORT[dc]+'&thinsp;RH</th>').join('')+'<th class="num">합계</th><th>업데이트</th></tr></thead>';
+    const colgroup='<colgroup><col style="width:200px"><col style="width:80px"><col style="width:80px"><col style="width:80px"><col style="width:80px"><col style="width:80px"><col style="width:80px"><col style="width:80px"><col style="width:72px"></colgroup>';
+    const thead=colgroup+'<thead><tr><th>품명</th>'+DCODES.map(dc=>'<th class="num" style="font-size:.8rem">'+DSHORT[dc]+'&thinsp;LH</th><th class="num" style="font-size:.8rem">'+DSHORT[dc]+'&thinsp;RH</th>').join('')+'<th class="num">합계</th><th>업데이트</th></tr></thead>';
     let html='';
     if(runList.length)html+=`<div class="stk-sec">🏃 현재 사출 중 ${runList.length}품목</div><div style="overflow-x:auto;margin-bottom:16px"><table class="stk-tbl">${thead}<tbody>${runList.map(g=>mkRow(g)).join('')}</tbody></table></div>`;
     html+=`<div class="stk-sec">전체 재고 · ${groups.size}품목</div>`;
