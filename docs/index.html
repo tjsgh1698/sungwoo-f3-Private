@@ -940,14 +940,13 @@ $('lcancel').addEventListener('click', ()=>{ $('lform').reset(); $('lform').hidd
 // 슬라이더 라벨 연동
 $('lrsize').addEventListener('input', ()=>{ $('lrsizeval').textContent=$('lrsize').value; redrawMarks(); });
 $('lrstroke').addEventListener('input', ()=>{ $('lrstrokeval').textContent=$('lrstroke').value; redrawMarks(); });
-let lnewImg = null, lensEdit = null, lRotation = 0, lOrigBm = null;
+let lnewImg = null, lensEdit = null, lRotation = 0, lOrigBm = null, lCW=0, lCH=0;
 function getLMarkRadius(){ return parseInt($('lrsize').value,10)/100; }
 function getLMarkSW(){ return parseInt($('lrstroke').value,10); }
 function redrawMarks(){
-  const iw=$('limg').naturalWidth, ih=$('limg').naturalHeight;
-  if(!iw) return;
-  $('lsvg').setAttribute('viewBox','0 0 '+iw+' '+ih);
-  $('lsvg').innerHTML = marksSvg(lmarks, iw, ih);
+  if(!lCW) return;
+  $('lsvg').setAttribute('viewBox','0 0 '+lCW+' '+lCH);
+  $('lsvg').innerHTML = marksSvg(lmarks, lCW, lCH);
 }
 // 사진 canvas 적용 (회전 포함)
 async function applyImgCanvas(){
@@ -969,7 +968,8 @@ async function applyImgCanvas(){
   const fmt=lnewImg.startsWith('data:image/webp')?'image/webp':'image/jpeg';
   const baseQ=fmt==='image/webp'?.78:.72;
   for(let q=baseQ-.1; lnewImg.length>130*1024*1.37&&q>=.3; q-=.1) lnewImg=c.toDataURL(fmt,q);
-  lmarks=[];
+  lmarks=[]; lCW=cw; lCH=ch;
+  $('lsvg').setAttribute('viewBox','0 0 '+cw+' '+ch);
   $('limg').src=lnewImg; $('lsvg').innerHTML='';
   const kb=Math.round(lnewImg.length*3/4/1024);
   $('limginfo').textContent='사진: '+cw+'×'+ch+' · '+kb+'KB ('+fmt.split('/')[1].toUpperCase()+' 자동압축)';
