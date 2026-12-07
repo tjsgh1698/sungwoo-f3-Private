@@ -946,6 +946,7 @@ function getLMarkSW(){ return parseInt($('lrstroke').value,10); }
 function redrawMarks(){
   const iw=$('limg').naturalWidth, ih=$('limg').naturalHeight;
   if(!iw) return;
+  $('lsvg').setAttribute('viewBox','0 0 '+iw+' '+ih);
   $('lsvg').innerHTML = marksSvg(lmarks, iw, ih);
 }
 // 사진 canvas 적용 (회전 포함)
