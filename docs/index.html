@@ -230,24 +230,32 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 .lock-ic{font-size:2.4rem}.lock-card b{font-size:1.15rem;color:#10264a}.lock-card p{color:var(--mut);font-size:.9rem;margin:0}
 #lensPinF{display:flex;gap:8px;width:100%;margin-top:6px}#lensPin{text-align:center;letter-spacing:.3em;font-size:1.2rem}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.lc{border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff;cursor:pointer;display:flex;flex-direction:column}
-.lc:hover{border-color:var(--pri)}
+.lc{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;cursor:pointer;display:flex;flex-direction:column;transition:box-shadow .15s,border-color .15s}
+.lc:hover{border-color:var(--pri);box-shadow:0 2px 12px rgba(0,0,0,.1)}
 .lph{position:relative;background:#111;aspect-ratio:4/3}
 .lph svg{width:100%;height:100%;display:block}
-.lpick img{width:100%;display:block}
-.lpick svg{position:absolute;inset:0;width:100%;height:100%}
-.lc-b{padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:.85rem}
+.lpick{position:relative;max-width:680px;border-radius:8px;overflow:hidden;border:2px solid var(--line);background:#111;cursor:crosshair}
+.lpick img{width:100%;display:block;height:auto}
+.lpick svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lc-b{padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:.85rem}
 .lc-b b{font-size:.95rem}
 .lc-b .m{color:var(--mut)}
-.lc-adm{display:flex;gap:6px;margin-top:5px}
-.lc-adm button{flex:1;border-radius:6px;padding:5px 0;font-size:.8rem;font-weight:700;cursor:pointer;border:1px solid var(--line)}
+.lc-adm{display:flex;gap:6px;margin-top:6px}
+.lc-adm button{flex:1;border-radius:6px;padding:6px 0;font-size:.8rem;font-weight:700;cursor:pointer;border:1px solid var(--line)}
 .lc-ed{background:var(--pri-bg);color:var(--pri);border-color:var(--pri-bg)}
 .lc-ed:hover{background:var(--pri);color:#fff}
 .lc-dl{background:#fff0f0;color:var(--bad);border-color:#f3c9c9}
 .lc-dl:hover{background:var(--bad);color:#fff}
-.lform{margin-top:16px;border:1px solid var(--line);border-radius:4px;padding:14px;max-width:none}
-.lpick{position:relative;max-width:640px}
-.lpick img{height:auto}
+.lform{margin-top:20px;border:1px solid var(--line);border-radius:12px;padding:20px;max-width:none;background:var(--panel)}
+.lform .subh{font-size:1.05rem;font-weight:700;margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid var(--line)}
+.lpick-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;padding:8px 10px;background:#f8f9fb;border-radius:8px;border:1px solid var(--line)}
+.lpick-toolbar label{font-size:.82rem;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.lpick-toolbar input[type=range]{width:90px;accent-color:var(--pri)}
+.lpick-toolbar .tbtn{padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:#fff;font-size:.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:4px}
+.lpick-toolbar .tbtn:hover{border-color:var(--pri);color:var(--pri)}
+.lpick-toolbar .tbtn.danger:hover{border-color:var(--bad);color:var(--bad)}
+.limg-info{font-size:.78rem;color:var(--mut);margin-top:5px}
+.lform .fgrid{margin-top:4px}
 .zoom{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:grid;place-items:center;padding:12px}
 .zoom .zin{width:min(1100px,100%)}
 .zoom svg{width:100%;height:80vh;display:block}
@@ -349,12 +357,21 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
       <div class="bar"><span id="lchips" class="chips"></span><input class="search" id="lensq" placeholder="제품명, 불량, 승인자 검색"></div>
       <div class="lgrid" id="lens"></div>
       <form id="lform" class="form lform" hidden autocomplete="off">
-        <div class="subh">새 한도기준 등록</div>
-        <label>사진 <input type="file" id="lfile" accept="image/*" required></label>
-        <div class="lpick" id="lpick" hidden><img id="limg" alt="선택한 사진"><svg id="lsvg" viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>
-        <p class="note" id="lpickmsg" hidden>사진에서 불량 위치를 누르면 빨간 원이 표시돼요. 다시 누르면 지워져요.</p>
-        <div class="fgrid">
-          <label>제품명<input id="lprod" required></label>
+        <div class="subh" id="lformtitle">새 한도기준 등록</div>
+        <label style="font-weight:600">사진 선택 <input type="file" id="lfile" accept="image/*"></label>
+        <div id="lpick-wrap" hidden>
+          <div class="lpick-toolbar">
+            <label>원 크기 <input type="range" id="lrsize" min="2" max="15" value="7" step="1"><span id="lrsizeval" style="font-weight:600;color:var(--pri)">7</span></label>
+            <label>선 굵기 <input type="range" id="lrstroke" min="1" max="6" value="3" step="1"><span id="lrstrokeval" style="font-weight:600">3</span></label>
+            <button type="button" class="tbtn" id="lrotcw" title="시계방향 90도 회전">↻ 회전</button>
+            <button type="button" class="tbtn danger" id="lclearmarks" title="표시 모두 지우기">원 전체 삭제</button>
+          </div>
+          <div class="lpick" id="lpick"><img id="limg" alt="선택한 사진"><svg id="lsvg" viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>
+          <p class="limg-info" id="lpickmsg">사진을 누르면 빨간 원 표시 · 다시 누르면 삭제 · 원 크기·굵기는 위 슬라이더로 조절</p>
+          <p class="limg-info" id="limginfo"></p>
+        </div>
+        <div class="fgrid" style="margin-top:14px">
+          <label>제품명<input id="lprod" required placeholder="예: H-LAMP LH"></label>
           <label>LH/RH<select id="lside"><option value="">-</option><option>LH</option><option>RH</option></select></label>
           <label>불량 내용<input id="ldef" required placeholder="예: 기포, 기스"></label>
           <label>위치<input id="lpos" placeholder="예: A면 아래"></label>
@@ -362,8 +379,8 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
           <label>승인자<input id="lappr" placeholder="예: 조대권팀장"></label>
           <label>승인일<input id="ldate" type="date"></label>
         </div>
-        <label>조건·메모<textarea id="lcond" rows="2"></textarea></label>
-        <div class="bar"><button class="btn pri" type="submit">등록하기</button><button class="btn" type="button" id="lcancel">취소</button><span class="note" id="lmsg2"></span></div>
+        <label>조건·메모<textarea id="lcond" rows="2" placeholder="특이사항 등 (선택)"></textarea></label>
+        <div class="bar" style="margin-top:14px"><button class="btn pri" type="submit">등록하기</button><button class="btn" type="button" id="lcancel">취소</button><span class="note" id="lmsg2"></span></div>
       </form>
     </section>
 
@@ -875,75 +892,114 @@ $('lensPinF').addEventListener('submit', e=>{ e.preventDefault();
   if ($('lensPin').value.trim() === CFG.lensPin){ lensOK = true; try { localStorage.setItem('f3lens', CFG.lensPin); } catch {} $('lensPin').value=''; $('lensPinMsg').textContent=''; renderLens(); }
   else $('lensPinMsg').textContent = '비밀번호가 맞지 않습니다.'; });
 const LST = { OK:['OK 한도 승인','g'], NG:['NG 불가','r'], CHECK:['확인 필요',''] };
-// 기존 일지 사이트 표시는 원본 사진 좌표 + 회전값 → 회전해 저장한 사진에 맞게 좌표 변환
-function rotMarks(d){ const r = ((d.rotation||0)%360+360)%360; return (d.marks||[]).map(m=>{ const p = r===90?[1-m.y,m.x]:r===180?[1-m.x,1-m.y]:r===270?[m.y,1-m.x]:[m.x,m.y]; return {x:p[0],y:p[1],radius:m.radius}; }); }
-const marksSvg = (marks, w, h) => marks.map(m=>{ const rr = m.radius*Math.min(w,h); return `<ellipse cx="${m.x}" cy="${m.y}" rx="${rr/w}" ry="${rr/h}" fill="none" stroke="#fff" stroke-width="6" vector-effect="non-scaling-stroke"/><ellipse cx="${m.x}" cy="${m.y}" rx="${rr/w}" ry="${rr/h}" fill="none" stroke="#ed243f" stroke-width="3" vector-effect="non-scaling-stroke"/>`; }).join('');
+function rotMarks(d){ const r = ((d.rotation||0)%360+360)%360; return (d.marks||[]).map(m=>{ const p = r===90?[1-m.y,m.x]:r===180?[1-m.x,1-m.y]:r===270?[m.y,1-m.x]:[m.x,m.y]; return {x:p[0],y:p[1],radius:m.radius,sw:m.sw}; }); }
+function marksSvg(marks, w, h){
+  return marks.map(m=>{
+    const rr = m.radius*Math.min(w,h), sw = m.sw||3, swOuter = sw+3;
+    return '<circle cx="'+m.x*w+'" cy="'+m.y*h+'" r="'+rr+'" fill="none" stroke="#fff" stroke-width="'+swOuter+'" vector-effect="non-scaling-stroke"/>'+
+           '<circle cx="'+m.x*w+'" cy="'+m.y*h+'" r="'+rr+'" fill="none" stroke="#ed243f" stroke-width="'+sw+'" vector-effect="non-scaling-stroke"/>';
+  }).join('');
+}
 const lensImg = new Map();
 async function loadLens(){ LENS = await sb('lens_limits?select=id,product,side,defect,status,date,data&order=date.desc.nullslast'); }
 async function renderLens(){
   if (!lensGate()) return;
   if (!LENS){ $('lens').innerHTML = '<div class="empty">불러오는 중…</div>'; try { await loadLens(); } catch { $('lens').innerHTML = '<div class="empty">불러오지 못했어요. 새로고침해 주세요.</div>'; return; } }
-  $('lchips').innerHTML = [['all','전체'],['OK','OK 한도 승인'],['NG','NG 불가'],['CHECK','확인 필요']].map(([k,t])=>`<button class="gchip ${k==='NG'?'r':k==='CHECK'?'y':''}${lensF===k?' on':''}" data-lf="${k}">${t} ${LENS.filter(x=>k==='all'||x.status===k).length}</button>`).join('');
+  $('lchips').innerHTML = [['all','전체'],['OK','OK 한도 승인'],['NG','NG 불가'],['CHECK','확인 필요']].map(([k,t])=>'<button class="gchip '+(k==='NG'?'r':k==='CHECK'?'y':'')+(lensF===k?' on':'')+'" data-lf="'+k+'">'+t+' '+LENS.filter(x=>k==='all'||x.status===k).length+'</button>').join('');
   const q = $('lensq').value.trim().toLowerCase();
-  const list = LENS.filter(x=>(lensF==='all'||x.status===lensF) && (!q || `${x.product} ${x.defect} ${x.data.position} ${x.data.approver} ${x.side}`.toLowerCase().includes(q)));
+  const list = LENS.filter(x=>(lensF==='all'||x.status===lensF) && (!q || (x.product+' '+x.defect+' '+(x.data.position||'')+' '+(x.data.approver||'')+' '+(x.side||'')).toLowerCase().includes(q)));
   $('lens').innerHTML = list.length ? list.map(x=>{ const st = LST[x.status]||['-',''];
-    return `<div class="lc" data-lz="${esc(x.id)}"><div class="lph" data-lid="${esc(x.id)}" role="img" aria-label="${esc(x.product)} 한도 사진"></div>
-      <div class="lc-b"><b>${esc(x.product)}${x.side?' · '+esc(x.side):''}</b><span>${esc(x.defect||'-')}${x.data.position?' · '+esc(x.data.position):''}</span>
-      <span class="m"><span class="tag ${st[1]}">${st[0]}</span> ${esc(x.data.approver||'')} ${esc(x.date||'')}</span>${(lensOK||auth)?`<div class="lc-adm"><button type="button" class="lc-ed" data-ledit="${esc(x.id)}">${L('수정')}</button><button type="button" class="lc-dl" data-ldel="${esc(x.id)}">${L('삭제')}</button></div>`:''}</div></div>`; }).join('') : `<div class="empty">${lang==='vi'?'Không có giới hạn phù hợp':'조건에 맞는 한도기준이 없습니다'}</div>`;
+    return '<div class="lc" data-lz="'+esc(x.id)+'"><div class="lph" data-lid="'+esc(x.id)+'" role="img" aria-label="'+esc(x.product)+' 한도 사진"></div>'+
+      '<div class="lc-b"><b>'+esc(x.product)+(x.side?' · '+esc(x.side):'')+'</b><span>'+esc(x.defect||'-')+(x.data.position?' · '+esc(x.data.position):'')+'</span>'+
+      '<span class="m"><span class="tag '+st[1]+'">'+st[0]+'</span> '+esc(x.data.approver||'')+' '+esc(x.date||'')+'</span>'+((lensOK||auth)?'<div class="lc-adm"><button type="button" class="lc-ed" data-ledit="'+esc(x.id)+'">'+L('수정')+'</button><button type="button" class="lc-dl" data-ldel="'+esc(x.id)+'">'+L('삭제')+'</button></div>':'')+'</div></div>';
+  }).join('') : '<div class="empty">'+(lang==='vi'?'Không có giới hạn phù hợp':'조건에 맞는 한도기준이 없습니다')+'</div>';
   for (const el of $('lens').querySelectorAll('.lph[data-lid]')) showLensImg(el);
 }
-// 사진과 불량 표시를 한 SVG 안에 그려서 어떤 크기에서도 위치가 맞게 함 (기존 일지 사이트와 같은 방식)
 const lensSize = new Map();
 async function getLens(id){
   let src = lensImg.get(id);
-  if (!src){ src = (await sb(`lens_limits?id=eq.${encodeURIComponent(id)}&select=img`))[0]?.img; lensImg.set(id, src); }
+  if (!src){ src = (await sb('lens_limits?id=eq.'+encodeURIComponent(id)+'&select=img'))[0]?.img; lensImg.set(id, src); }
   if (!lensSize.has(id)) await new Promise(ok=>{ const i = new Image(); i.onload = ()=>{ lensSize.set(id,[i.naturalWidth,i.naturalHeight]); ok(); }; i.onerror = ok; i.src = src; });
   return src;
 }
 function lensSvg(id){
   const x = LENS.find(l=>l.id===id), src = lensImg.get(id), [w,h] = lensSize.get(id)||[4,3];
   const ms = x.data.rotation!==undefined ? rotMarks(x.data) : (x.data.marks||[]);
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet"><image href="${src}" width="${w}" height="${h}"/>${ms.map(m=>{ const r = m.radius*Math.min(w,h); return `<circle cx="${m.x*w}" cy="${m.y*h}" r="${r}" fill="none" stroke="#fff" stroke-width="6" vector-effect="non-scaling-stroke"/><circle cx="${m.x*w}" cy="${m.y*h}" r="${r}" fill="none" stroke="#ed243f" stroke-width="3" vector-effect="non-scaling-stroke"/>`; }).join('')}</svg>`;
+  return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="xMidYMid meet"><image href="'+src+'" width="'+w+'" height="'+h+'"/>'+marksSvg(ms,w,h)+'</svg>';
 }
 async function showLensImg(el){ try { await getLens(el.dataset.lid); el.innerHTML = lensSvg(el.dataset.lid); } catch {} }
 function zoomLens(id){
   const x = LENS.find(l=>l.id===id); if (!x || !lensImg.get(id)) return;
   const z = document.createElement('div'); z.className = 'zoom';
-  z.innerHTML = `<div class="zin">${lensSvg(id)}<p>${esc(x.product)} · ${esc(x.defect)} · ${(LST[x.status]||['-'])[0]} · ${esc(x.data.approver||'')} ${esc(x.date||'')}${x.data.condition&&!x.data.condition.startsWith('원본 사진의 표시')?'<br>'+esc(x.data.condition):''}</p></div>`;
+  z.innerHTML = '<div class="zin">'+lensSvg(id)+'<p>'+esc(x.product)+' · '+esc(x.defect)+' · '+(LST[x.status]||['-'])[0]+' · '+esc(x.data.approver||'')+' '+esc(x.date||'')+(x.data.condition&&!x.data.condition.startsWith('원본 사진의 표시')?'<br>'+esc(x.data.condition):'')+'</p></div>';
   z.addEventListener('click', ()=>z.remove()); document.body.append(z);
 }
 $('lensq').addEventListener('input', renderLens);
-$('lnew').addEventListener('click', ()=>{ $('lform').hidden = false; $('ldate').value = new Date().toISOString().slice(0,10); $('lform').scrollIntoView({behavior:'smooth'}); });
-$('lcancel').addEventListener('click', ()=>{ $('lform').reset(); $('lform').hidden = true; $('lpick').hidden = $('lpickmsg').hidden = true; lmarks = []; lnewImg = null; lensEdit = null; const b = $('lform').querySelector('button[type=submit]'); if (b) b.textContent = '등록하기'; $('lmsg2').textContent = ''; });
-let lnewImg = null, lensEdit = null;
+$('lnew').addEventListener('click', ()=>{ $('lform').hidden = false; $('ldate').value = new Date().toISOString().slice(0,10); $('lformtitle').textContent = '새 한도기준 등록'; $('lform').scrollIntoView({behavior:'smooth'}); });
+$('lcancel').addEventListener('click', ()=>{ $('lform').reset(); $('lform').hidden = true; $('lpick-wrap').hidden = true; lmarks = []; lnewImg = null; lensEdit = null; lRotation = 0; lOrigBm = null; const b = $('lform').querySelector('button[type=submit]'); if (b) b.textContent = '등록하기'; $('lmsg2').textContent = ''; $('limginfo').textContent=''; });
+// 슬라이더 라벨 연동
+$('lrsize').addEventListener('input', ()=>{ $('lrsizeval').textContent=$('lrsize').value; redrawMarks(); });
+$('lrstroke').addEventListener('input', ()=>{ $('lrstrokeval').textContent=$('lrstroke').value; redrawMarks(); });
+let lnewImg = null, lensEdit = null, lRotation = 0, lOrigBm = null;
+function getLMarkRadius(){ return parseInt($('lrsize').value,10)/100; }
+function getLMarkSW(){ return parseInt($('lrstroke').value,10); }
+function redrawMarks(){
+  const iw=$('limg').naturalWidth, ih=$('limg').naturalHeight;
+  if(!iw) return;
+  $('lsvg').innerHTML = marksSvg(lmarks, iw, ih);
+}
+// 사진 canvas 적용 (회전 포함)
+async function applyImgCanvas(){
+  if(!lOrigBm) return;
+  const rot = ((lRotation%360)+360)%360;
+  const sw = rot===90||rot===270 ? lOrigBm.height : lOrigBm.width;
+  const sh = rot===90||rot===270 ? lOrigBm.width : lOrigBm.height;
+  const maxPx = 540, k = Math.min(1, maxPx/Math.max(sw,sh));
+  const cw = Math.round(sw*k), ch = Math.round(sh*k);
+  const c = document.createElement('canvas'); c.width=cw; c.height=ch;
+  const ctx = c.getContext('2d');
+  ctx.translate(cw/2,ch/2);
+  if(rot) ctx.rotate(rot*Math.PI/180);
+  ctx.drawImage(lOrigBm, -lOrigBm.width*k/2, -lOrigBm.height*k/2, lOrigBm.width*k, lOrigBm.height*k);
+  lnewImg = c.toDataURL('image/jpeg',.65);
+  for(let q=.5; lnewImg.length>120*1024*1.37&&q>=.3; q-=.1) lnewImg=c.toDataURL('image/jpeg',q);
+  lmarks=[];
+  $('limg').src=lnewImg; $('lsvg').innerHTML='';
+  const kb=Math.round(lnewImg.length*3/4/1024);
+  $('limginfo').textContent='사진 크기: '+cw+'×'+ch+' · 용량: 약 '+kb+'KB 자동 압축됨';
+}
+$('lfile').addEventListener('change', async ()=>{
+  const f=$('lfile').files[0]; if(!f) return;
+  lOrigBm = await createImageBitmap(f);
+  lRotation=0; lmarks=[];
+  await applyImgCanvas();
+  $('lpick-wrap').hidden=false;
+});
+$('lrotcw').addEventListener('click', async ()=>{ lRotation=(lRotation+90)%360; await applyImgCanvas(); });
+$('lclearmarks').addEventListener('click', ()=>{ lmarks=[]; redrawMarks(); });
+$('lpick').addEventListener('click', e=>{
+  const b=$('limg').getBoundingClientRect();
+  const x=(e.clientX-b.left)/b.width, y=(e.clientY-b.top)/b.height;
+  const r=getLMarkRadius(), sw=getLMarkSW();
+  const near=lmarks.findIndex(m=>Math.hypot((m.x-x)*b.width,(m.y-y)*b.height)<m.radius*Math.min(b.width,b.height)*1.5);
+  if(near>=0) lmarks.splice(near,1); else lmarks.push({x,y,radius:r,sw});
+  redrawMarks();
+});
 function editLens(id){ const x = LENS.find(l=>l.id===id); if (!x) return; if (!lensOK && !auth){ alert(lang==='vi'?'Nhập mật khẩu mới sửa được.':'비밀번호 입력 후 수정할 수 있어요.'); return; }
-  lensEdit = id; lnewImg = null; lmarks = (x.data.marks||[]).slice();
-  $('lform').hidden = false; $('lpick').hidden = true; $('lpickmsg').hidden = true; $('lsvg').innerHTML = '';
+  lensEdit = id; lnewImg = null; lmarks = (x.data.marks||[]).slice(); lRotation=0; lOrigBm=null;
+  $('lform').hidden = false; $('lpick-wrap').hidden = true; $('lsvg').innerHTML = '';
   $('lprod').value = x.product||''; $('lside').value = x.side||''; $('ldef').value = x.defect||''; $('lpos').value = x.data.position||'';
   $('lst').value = x.status||'OK'; $('lappr').value = x.data.approver||''; $('ldate').value = x.date||'';
   $('lcond').value = (x.data.condition||'').startsWith('원본 사진의 표시') ? '' : (x.data.condition||'');
+  $('lformtitle').textContent = L('한도기준 수정');
   const b = $('lform').querySelector('button[type=submit]'); if (b) b.textContent = L('수정 저장');
   $('lmsg2').textContent = lang==='vi'?'Giữ nguyên ảnh, chỉ sửa nội dung. Chọn ảnh mới nếu muốn đổi ảnh.':'사진은 그대로 두고 내용만 수정돼요. 사진을 바꾸려면 새 사진을 고르세요.';
   $('lform').scrollIntoView({behavior:'smooth'}); }
 async function delLens(id){ const x = LENS.find(l=>l.id===id); if (!x) return; if (!lensOK && !auth){ alert(lang==='vi'?'Nhập mật khẩu mới xóa được.':'비밀번호 입력 후 삭제할 수 있어요.'); return; }
-  if (!confirm(lang==='vi'?`Xóa giới hạn '${x.product}${x.side?' '+x.side:''}'?\nKhông thể hoàn tác.`:`'${x.product}${x.side?' '+x.side:''}' 한도기준을 삭제할까요?\n되돌릴 수 없어요.`)) return;
-  try { await sb(`lens_limits?id=eq.${encodeURIComponent(id)}`, { method:'DELETE', headers:{ Prefer:'return=minimal' } });
+  if (!confirm(lang==='vi'?'Xóa giới hạn \''+x.product+(x.side?' '+x.side:'')+'\'\nKhông thể hoàn tác.':'\''+x.product+(x.side?' '+x.side:'')+'\' 한도기준을 삭제할까요?\n되돌릴 수 없어요.')) return;
+  try { await sb('lens_limits?id=eq.'+encodeURIComponent(id), { method:'DELETE', headers:{ Prefer:'return=minimal' } });
     LENS = LENS.filter(l=>l.id!==id); lensImg.delete(id); renderLens(); }
   catch { alert('삭제 실패. 관리자 로그인·인터넷을 확인해 주세요.'); } }
-$('lfile').addEventListener('change', async ()=>{
-  const f = $('lfile').files[0]; if (!f) return; const bm = await createImageBitmap(f); const k = Math.min(1, 480/Math.max(bm.width,bm.height));
-  const c = document.createElement('canvas'); c.width = Math.round(bm.width*k); c.height = Math.round(bm.height*k); c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
-  // 용량 자동 관리: 480px·q.55 축소, 그래도 120KB 넘으면 품질 더 낮춰 재인코딩
-  lnewImg = c.toDataURL('image/jpeg', .55);
-  for (let q=.45; lnewImg.length > 120*1024*1.37 && q>=.3; q-=.1) lnewImg = c.toDataURL('image/jpeg', q);
-  lmarks = []; $('limg').src = lnewImg; $('lpick').hidden = $('lpickmsg').hidden = false; $('lsvg').innerHTML = '';
-});
-$('lpick').addEventListener('click', e=>{
-  const b = $('limg').getBoundingClientRect(), x = (e.clientX-b.left)/b.width, y = (e.clientY-b.top)/b.height;
-  const near = lmarks.findIndex(m=>Math.hypot((m.x-x)*b.width,(m.y-y)*b.height) < m.radius*Math.min(b.width,b.height));
-  if (near >= 0) lmarks.splice(near,1); else lmarks.push({x, y, radius:.07});
-  $('lsvg').innerHTML = marksSvg(lmarks, $('limg').naturalWidth, $('limg').naturalHeight);
-});
 $('lform').addEventListener('submit', async e=>{
   e.preventDefault();
   const editing = lensEdit;
@@ -951,12 +1007,12 @@ $('lform').addEventListener('submit', async e=>{
   const base = editing ? (LENS.find(l=>l.id===editing)?.data || {}) : {};
   const id = editing || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
   const d = { ...base, id, product:$('lprod').value.trim(), side:$('lside').value, defect:$('ldef').value.trim(), position:$('lpos').value.trim(), status:$('lst').value, condition:$('lcond').value.trim(), approver:$('lappr').value.trim(), date:$('ldate').value, source:'f3-site' };
-  if (lnewImg) d.marks = lmarks;                        // 새 사진을 골랐을 때만 표시 좌표 교체
+  if (lnewImg) d.marks = lmarks;
   const core = { product:d.product, side:d.side, defect:d.defect, status:d.status, date:d.date, data:d };
   try {
     if (editing){
       const body = { ...core }; if (lnewImg) body.img = lnewImg;
-      await sb(`lens_limits?id=eq.${encodeURIComponent(editing)}`, { method:'PATCH', headers:{ Prefer:'return=minimal' }, body:JSON.stringify(body) });
+      await sb('lens_limits?id=eq.'+encodeURIComponent(editing), { method:'PATCH', headers:{ Prefer:'return=minimal' }, body:JSON.stringify(body) });
       if (lnewImg){ lensImg.set(editing, lnewImg); lensSize.set(editing,[$('limg').naturalWidth,$('limg').naturalHeight]); }
       const idx = LENS.findIndex(l=>l.id===editing); if (idx>=0) LENS[idx] = { id:editing, ...core };
     } else {
