@@ -954,19 +954,24 @@ async function applyImgCanvas(){
   const rot = ((lRotation%360)+360)%360;
   const sw = rot===90||rot===270 ? lOrigBm.height : lOrigBm.width;
   const sh = rot===90||rot===270 ? lOrigBm.width : lOrigBm.height;
-  const maxPx = 540, k = Math.min(1, maxPx/Math.max(sw,sh));
+  const maxPx = 640, k = Math.min(1, maxPx/Math.max(sw,sh));
   const cw = Math.round(sw*k), ch = Math.round(sh*k);
   const c = document.createElement('canvas'); c.width=cw; c.height=ch;
   const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
   ctx.translate(cw/2,ch/2);
   if(rot) ctx.rotate(rot*Math.PI/180);
   ctx.drawImage(lOrigBm, -lOrigBm.width*k/2, -lOrigBm.height*k/2, lOrigBm.width*k, lOrigBm.height*k);
-  lnewImg = c.toDataURL('image/jpeg',.65);
-  for(let q=.5; lnewImg.length>120*1024*1.37&&q>=.3; q-=.1) lnewImg=c.toDataURL('image/jpeg',q);
+  // WebP가 같은 용량에서 화질 훨씬 좋음; 미지원 기기는 JPEG fallback
+  const tryFmt=(fmt,q)=>{ const d=c.toDataURL(fmt,q); return d.startsWith('data:'+fmt)?d:null; };
+  lnewImg = tryFmt('image/webp',.78) || c.toDataURL('image/jpeg',.72);
+  const fmt=lnewImg.startsWith('data:image/webp')?'image/webp':'image/jpeg';
+  const baseQ=fmt==='image/webp'?.78:.72;
+  for(let q=baseQ-.1; lnewImg.length>130*1024*1.37&&q>=.3; q-=.1) lnewImg=c.toDataURL(fmt,q);
   lmarks=[];
   $('limg').src=lnewImg; $('lsvg').innerHTML='';
   const kb=Math.round(lnewImg.length*3/4/1024);
-  $('limginfo').textContent='사진 크기: '+cw+'×'+ch+' · 용량: 약 '+kb+'KB 자동 압축됨';
+  $('limginfo').textContent='사진: '+cw+'×'+ch+' · '+kb+'KB ('+fmt.split('/')[1].toUpperCase()+' 자동압축)';
 }
 $('lfile').addEventListener('change', async ()=>{
   const f=$('lfile').files[0]; if(!f) return;
