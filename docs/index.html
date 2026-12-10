@@ -519,6 +519,7 @@ async function sb(path, opt = {}){
   if (r.status === 401 && auth){ saveAuth(null); return sb(path, opt); }
   if (!r.ok) throw new Error(await r.text()); return r.status === 201 || r.status === 204 ? null : r.json();
 }
+async function sbAll(path){ let o=0, out=[]; for(;;){ const b = await sb(`${path}&order=id.asc&limit=1000&offset=${o}`); out = out.concat(b); if (b.length<1000) return out; o+=1000; } }   // 서버가 1회 1000행까지만 줘서 나눠 받음
 let M = [], R = [], MT = [], mesAt = null, PH = new Map(), PHS = new Map();
 const ctHist = new Map();
 /* 사진 캐시(IndexedDB) — 전송량(egress) 절감: 사진은 폰에 한 번만 받고, 바뀐 것만 다시 받음 */
@@ -554,7 +555,7 @@ async function load(){
   if (!PR.length){ try { const cp = await idb.get('prod'); if (Array.isArray(cp) && cp.length) PR = cp.map(p=>({ ...p, _d:new Date(p.work_date+'T00:00:00+09:00').getTime() })); } catch {} }
   const maxUp = R.reduce((a,r)=>r.updatedAt>a?r.updatedAt:a,'');
   const prMax = PR.reduce((a,p)=>p.updated_at>a?p.updated_at:a,'');
-  const [ms, rs, mts, prs, stds] = await Promise.all([ sb('machines_live?select=*&order=no'), R.length ? sb(`logbook?select=data&updated_at=gt.${encodeURIComponent(maxUp)}&limit=1000`) : sb(`logbook?select=data&recorded_at=gte.${encodeURIComponent(since)}&order=recorded_at.desc&limit=3000`), sb('maintenance?select=*&order=at.desc&limit=2000'), PR.length ? sb(`prod_history?select=*&updated_at=gt.${encodeURIComponent(prMax)}&limit=8000`) : sb('prod_history?select=*&limit=30000'), sb('mold_standard?select=*') ]);
+  const [ms, rs, mts, prs, stds] = await Promise.all([ sb('machines_live?select=*&order=no'), R.length ? sb(`logbook?select=data&updated_at=gt.${encodeURIComponent(maxUp)}&limit=1000`) : sb(`logbook?select=data&recorded_at=gte.${encodeURIComponent(since)}&order=recorded_at.desc&limit=3000`), sb('maintenance?select=*&order=at.desc&limit=2000'), sbAll(PR.length ? `prod_history?select=id,mold,prod_qty,bad_qty,work_date,updated_at&updated_at=gt.${encodeURIComponent(prMax)}` : 'prod_history?select=id,mold,prod_qty,bad_qty,work_date,updated_at'), sb('mold_standard?select=*') ]);
   await loadPhotos(new Set(ms.map(m=>m.item_code).filter(Boolean)));   // 방금 받은 가동현황 기준 품번만 사진 로드
   MT = mts.map(m=>({ ...m, _at:new Date(m.at) }));
   const got = new Map(ms.map(m=>[+m.no, m]));
