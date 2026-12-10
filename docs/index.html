@@ -318,11 +318,11 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
       <div id="ltech"></div>
       <div class="bar"><span id="lper" class="chips"></span><input class="search" id="lq" placeholder="검색 · Tìm khuôn, sản phẩm, nhân viên"></div>
       <div class="sels"><select id="lno"></select><select id="lw"></select><select id="ls"></select><select id="lk"></select></div>
-      <div class="lh"><b>🏅 표준조건 <span id="stcnt"></span></b></div>
-      <ul class="recs" id="stdrecs"></ul>
-      <div class="lh"><b>전체 기록 <span id="lcnt"></span></b><select id="lsort"><option value="new">최신 일시순</option><option value="old">오래된 일시순</option><option value="no">사출기 번호순</option></select></div>
+      <div class="bar"><span class="chips"><button class="gchip on" id="tab-all" type="button">전체 기록</button> <button class="gchip" id="tab-std" type="button">🏅 표준조건 <span id="stcnt"></span></button></span></div>
+      <ul class="recs" id="stdrecs" hidden></ul>
+      <div class="lh" id="alh"><b>기록 <span id="lcnt"></span></b><select id="lsort"><option value="new">최신 일시순</option><option value="old">오래된 일시순</option><option value="no">사출기 번호순</option></select></div>
       <ul class="recs" id="recs"></ul>
-      <p class="note">등록 일시는 한국시간 기준. 기록은 작업자가 보고한 값이며, 사출기 실시간 운전값은 아닙니다.</p>
+      <p class="note" id="lnote">등록 일시는 한국시간 기준. 기록은 작업자가 보고한 값이며, 사출기 실시간 운전값은 아닙니다.</p>
     </section>
 
     <section id="v-group" hidden>
@@ -704,7 +704,10 @@ function changed(r){ return (r.parameters||[]).filter(p=>p.after!==''&&p.after!=
 const unit = p => p.unit && p.unit!=='미확인' ? p.unit : '';
 function chgCell(r){ const c = changed(r).length, tot = (r.parameters||[]).length;
   return c ? `<span class="chgn y">조건 ${c}개 변경</span>` : `<span class="chgn n">초기 조건 ${tot}개</span>`; }
-function renderList(){
+let lstd = false;
+function setTab(){ $('tab-all').classList.toggle('on',!lstd); $('tab-std').classList.toggle('on',lstd); $('stdrecs').hidden=!lstd; $('recs').hidden=lstd; $('alh').hidden=lstd; $('lnote').hidden=lstd; }
+document.addEventListener('click', e=>{ const b = e.target.closest('#tab-all,#tab-std'); if (b){ lstd = b.id==='tab-std'; setTab(); } });
+function renderList(){ setTab();
   $('lper').innerHTML = [['1','오늘'],['7','7일'],['30','30일'],['all','전체']].map(([v,t])=>`<button class="gchip${lf.p===v?' on':''}" data-p="${v}">${t}</button>`).join(' ');
   const q = $('lq').value.trim(), no = $('lno').value, w = $('lw').value, st = $('ls').value, k = $('lk').value;
   const from = lf.p==='all' ? 0 : lf.p==='1' ? new Date().setHours(0,0,0,0) : Date.now() - (+lf.p)*86400000;
@@ -715,7 +718,7 @@ function renderList(){
   const sq = $('lq').value.trim().toLowerCase();
   const sr = [...STD.values()].map(t=>R.find(x=>x.id===t.logbook_id)).filter(x=>x && (!sq || `${x.machine}호기 ${x.mold} ${x.product}`.toLowerCase().includes(sq)))
     .sort((a,b)=>String(a.mold).localeCompare(String(b.mold),'ko',{numeric:true}));
-  $('stcnt').textContent = sr.length + '건';
+  $('stcnt').textContent = sr.length;
   $('stdrecs').innerHTML = sr.length ? sr.map(x=>{ const cs = auth ? condStat(x) : null; return `<li><div class="rrow${lf.open===x.id?' open':''}" data-open="${esc(x.id)}">
       <span class="c-at"><b>${x._at.getMonth()+1}/${x._at.getDate()}</b><small>${x._at.getFullYear()}</small></span>
       <span class="c-no">${x.machine}<small>호기</small></span>
