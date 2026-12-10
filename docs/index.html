@@ -284,7 +284,6 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
     <a href="#list" data-v="list" data-t="조건변경 기록">조건변경 기록</a>
     <a href="#engineers" data-v="engineers" data-t="기사별 기록">기사별 기록</a>
     <a href="#molds" data-v="molds" data-t="동일 금형">동일 금형</a>
-    <a href="#std" data-v="std" data-t="표준조건">표준조건</a>
     <a href="#lens" data-v="lens" data-t="렌즈 한도기준">렌즈 한도기준</a>
     <a href="#stock" data-v="stock" id="nav-stock" style="display:none">재고 현황</a>
   </nav>
@@ -299,7 +298,6 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
     <div class="nsec"><a class="nsec-t" href="#list" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-t="조건변경 기록">조건변경 기록</span></a><div id="sq-l"></div></div>
     <div class="nsec"><a class="nsec-t" href="#engineers" data-v="engineers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span data-t="사출기사별 기록">사출기사별 기록</span></a></div>
     <div class="nsec"><a class="nsec-t" href="#molds" data-v="molds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg><span data-t="동일 금형 기록">동일 금형 기록</span></a></div>
-    <div class="nsec"><a class="nsec-t" href="#std" data-v="std"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span data-t="표준조건">표준조건</span></a></div>
     <div class="nsec"><a class="nsec-t" href="#lens" data-v="lens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span data-t="렌즈 한도기준">렌즈 한도기준</span></a><div id="sq-lens"></div></div>
     <div class="nsec" id="nsec-stock" style="display:none"><a class="nsec-t" href="#stock" data-v="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg><span>재고 현황</span></a></div>
     <div class="side-foot">기록은 바로 반영 · MES 숫자는 10분마다 갱신<br><a href="#" id="adm" data-t="관리자 로그인">관리자 로그인</a></div>
@@ -384,11 +382,6 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
         <label>조건·메모<textarea id="lcond" rows="2" placeholder="특이사항 등 (선택)"></textarea></label>
         <div class="bar" style="margin-top:14px"><button class="btn pri" type="submit">등록하기</button><button class="btn" type="button" id="lcancel">취소</button><span class="note" id="lmsg2"></span></div>
       </form>
-    </section>
-
-    <section id="v-std" hidden>
-      <div class="ph"><div class="ph-t"><h1>표준조건</h1><p>배지를 받은 금형의 표준조건 모음. 누르면 조건을 볼 수 있어요.</p></div><input id="stq" placeholder="금형·제품 검색" style="max-width:200px"></div>
-      <ul class="recs" id="stlist"></ul>
     </section>
 
     <section id="v-stock" hidden>
@@ -807,16 +800,6 @@ function renderGroup(kind){
 /* ---------- 기록 등록 (일지식 단별 조건) ---------- */
 let fst = '미확인', pre = null, recEdit = null;
 function editRec(id){ if (!auth) return; pre = { edit:id }; closeRec(); location.hash = '#new'; if (location.hash==='#new') route(); }
-function renderStd(){
-  const q = $('stq').value.trim().toLowerCase();
-  const rows = [...STD.values()].map(s=>({s, r:R.find(x=>x.id===s.logbook_id)})).filter(({r})=>r)
-    .filter(({r})=>!q || `${r.mold} ${r.product}`.toLowerCase().includes(q)).sort((a,b)=>String(a.r.mold).localeCompare(String(b.r.mold),'ko',{numeric:true}));
-  $('stlist').innerHTML = rows.length ? `<li class="rrow rhead"><span>일시</span><span>호기</span><span>금형 · 제품</span><span>기사</span><span>불량률</span><span>생산량</span><span></span></li>` +
-    rows.map(({r})=>{ const cs = condStat(r);
-      return `<li><div class="rrow" data-open="${esc(r.id)}"><span class="c-at"><b>${r._at.getMonth()+1}/${r._at.getDate()}</b><small>${r._at.getFullYear()}</small></span><span class="c-no">${r.machine}<small>호기</small></span><span class="c-mold"><b>${esc(r.mold||'-')}</b><small>${esc(r.product||'')}</small></span><span class="c-who">${esc(r.technician||'-')}</span><span>${cs?cs.ng.toFixed(1)+'%':'-'}</span><span>${cs?cs.vol.toLocaleString():'-'}</span><span class="c-st"><span class="badge b-ok">🏅 표준</span></span></div></li>`; }).join('')
-    : '<li class="empty">표준조건이 없습니다</li>';
-}
-document.addEventListener('input', e=>{ if (e.target.id==='stq') renderStd(); });
 async function delRec(id){ if (!auth) return; const r = R.find(x=>x.id===id); if (!r) return;
   if (isDesignated(r.mold) && STD.get(r.mold).logbook_id===id && !confirm('⚠ 이 기록은 표준조건(배지)입니다. 삭제하면 표준이 사라져요. 계속할까요?')) return;
   if (!confirm(lang==='vi'?`Xóa bản ghi ${r.machine} · ${r.mold||''}?\nKhông thể hoàn tác.`:`${r.machine}호기 · ${r.mold||''} 조건기록을 삭제할까요?\n되돌릴 수 없어요.`)) return;
@@ -1199,13 +1182,13 @@ $('mtf').addEventListener('submit', async e=>{
 });
 
 /* ---------- 화면 전환 / 이벤트 ---------- */
-const VIEWS = ['machines','list','engineers','molds','new','lens','maint','stock','std'];
+const VIEWS = ['machines','list','engineers','molds','new','lens','maint','stock'];
 function route(){
   let h = location.hash.slice(1);
   if (h.startsWith('m-')){ mf = h.slice(2); history.replaceState(null,'','#machines'); h = 'machines'; }
   if (h.startsWith('l-')){ const k = h.slice(2); fillSel(); ['lno','lw','ls','lk'].forEach(id=>$(id).value=''); $('lq').value=''; lf.p = k==='today' ? '1' : 'all'; if (k==='un') $('ls').value='미확인'; if (k==='ng') $('ls').value='이상'; history.replaceState(null,'','#list'); h = 'list'; }
   const v = VIEWS.includes(h) ? h : 'machines';
-  $('v-machines').hidden = v!=='machines'; $('v-list').hidden = v!=='list'; $('v-group').hidden = !['engineers','molds'].includes(v); $('v-new').hidden = v!=='new'; $('v-lens').hidden = v!=='lens'; $('v-maint').hidden = v!=='maint'; $('v-stock').hidden = v!=='stock'; $('v-std').hidden = v!=='std';
+  $('v-machines').hidden = v!=='machines'; $('v-list').hidden = v!=='list'; $('v-group').hidden = !['engineers','molds'].includes(v); $('v-new').hidden = v!=='new'; $('v-lens').hidden = v!=='lens'; $('v-maint').hidden = v!=='maint'; $('v-stock').hidden = v!=='stock';
   document.querySelectorAll('[data-v]').forEach(a=>a.classList.toggle('on', a.dataset.v===v)); sideCounts();
   if (v==='machines') renderMachines();
   if (v==='list'){ fillSel(); renderList(); }
@@ -1214,7 +1197,6 @@ function route(){
   if (v==='lens') renderLens();
   if (v==='maint') initMaint();
   if (v==='stock') renderStock();
-  if (v==='std') renderStd();
 }
 addEventListener('hashchange', ()=>{ closeRec(); route(); scrollTo(0,0); });
 addEventListener('keydown', e=>{ if (e.key==='Escape') closeRec(); });
