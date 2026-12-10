@@ -834,7 +834,9 @@ function mesInfo(){
 }
 function fillFrom(r){ const v = {}; (r.parameters||[]).forEach(p=>{ v[p.kind+'|'+p.stage] = (p.after!==''&&p.after!=null) ? p.after : p.before; }); pgrid(v); }
 const gridEmpty = () => [...$('pgrid').querySelectorAll('.pb')].every(b=>!b.value);
-function applyStdPrefill(){ const hint=$('fstdhint'); const mold=$('fmold').value.trim();
+function resolveStdMold(v){ v=(v||'').trim(); if(!v) return v; if (STD.has(v)||MY.has(v)) return v; const d=v.replace(/\D/g,''); if (d.length<3) return v;
+  const hit=[...STD.keys()].filter(k=>k.replace(/\D/g,'')===d); return hit.length===1?hit[0]:v; }
+function applyStdPrefill(){ const hint=$('fstdhint'); let mold=$('fmold').value.trim(); const rm=resolveStdMold(mold); if (rm!==mold){ mold=rm; $('fmold').value=rm; const p=prodForMold(rm); if (p) $('fprod').value=p; }
   const sid = mold ? stdId(mold) : null; const sr = sid ? R.find(r=>r.id===sid) : null;
   if (sr){ fillFrom(sr); if(hint){ hint.style.display='block';
       hint.innerHTML = isDesignated(mold) ? L("✔ 이 금형은 표준조건이 있어요. '전'에 표준 값을 불러왔으니, 바뀐 값만 '후'에 입력하세요.") : L("실적이 가장 좋았던 조건을 참고로 불러왔어요(표준 아님). 바뀐 값만 '후'에 입력하세요."); } }
@@ -877,7 +879,7 @@ function prodForMold(v){ v = (v||'').trim(); if (!v) return ''; const pairs = mo
   if (!hit && vd) hit = pairs.find(p=>p[0].replace(/\D/g,'')===vd);
   if (!hit && vd.length>=3) hit = pairs.find(p=>{ const d=p[0].replace(/\D/g,''); return d && (d.endsWith(vd)||vd.endsWith(d)); });
   return hit ? hit[1] : ''; }
-$('fmold').addEventListener('input', ()=>{ const p = prodForMold($('fmold').value.trim()); if (p) $('fprod').value = p; });
+$('fmold').addEventListener('input', ()=>{ const p = prodForMold($('fmold').value.trim()); if (p) $('fprod').value = p; if (!recEdit && gridEmpty() && STD.has(resolveStdMold($('fmold').value))) applyStdPrefill(); });   // 표준 있는 금형번호가 입력되는 즉시 표준조건 불러오기
 $('fmold').addEventListener('change', ()=>{ if (!recEdit && gridEmpty()) applyStdPrefill(); });   // 금형 바꾸면(비어있을 때만) 표준/추천 조건 불러오기
 $('pgrid').addEventListener('input', e=>{ if (e.target.classList.contains('pa')){ const b = e.target.previousElementSibling; e.target.classList.toggle('ch', e.target.value!=='' && e.target.value!==b.value); } });
 $('fst').addEventListener('click', e=>{ const b = e.target.closest('[data-s]'); if (b){ fst = b.dataset.s; [...$('fst').children].forEach(c=>c.classList.toggle('on', c===b)); } });
