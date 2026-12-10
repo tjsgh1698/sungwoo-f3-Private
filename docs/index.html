@@ -834,8 +834,10 @@ function mesInfo(){
 }
 function fillFrom(r){ const v = {}; (r.parameters||[]).forEach(p=>{ v[p.kind+'|'+p.stage] = (p.after!==''&&p.after!=null) ? p.after : p.before; }); pgrid(v); }
 const gridEmpty = () => [...$('pgrid').querySelectorAll('.pb')].every(b=>!b.value);
-function resolveStdMold(v){ v=(v||'').trim(); if(!v) return v; if (STD.has(v)||MY.has(v)) return v; const d=v.replace(/\D/g,''); if (d.length<3) return v;
-  const hit=[...STD.keys()].filter(k=>k.replace(/\D/g,'')===d); return hit.length===1?hit[0]:v; }
+function resolveStdMold(v){ v=(v||'').trim(); if(!v) return v; if (STD.has(v)||MY.has(v)) return v; const d=v.replace(/\D/g,''); if(!d) return v;
+  const cnt=new Map(); R.forEach(r=>{ if(r.mold) cnt.set(r.mold,(cnt.get(r.mold)||0)+1); }); STD.forEach((_,k)=>cnt.set(k,(cnt.get(k)||0)+1));
+  const hit=[...cnt.keys()].filter(k=>k.replace(/\D/g,'')===d); if(!hit.length) return v; if(hit.length===1) return hit[0];
+  const st=hit.filter(k=>STD.has(k)); const pool=st.length?st:hit; return pool.sort((x,y)=>cnt.get(y)-cnt.get(x))[0]; }   // 숫자만 쳐도 등록된 금형 인식(표준 있는 쪽 우선)
 function applyStdPrefill(){ const hint=$('fstdhint'); let mold=$('fmold').value.trim(); const rm=resolveStdMold(mold); if (rm!==mold){ mold=rm; $('fmold').value=rm; const p=prodForMold(rm); if (p) $('fprod').value=p; }
   const sid = mold ? stdId(mold) : null; const sr = sid ? R.find(r=>r.id===sid) : null;
   if (sr){ fillFrom(sr); if(hint){ hint.style.display='block';
