@@ -716,6 +716,8 @@ function renderList(){
   let r = R.filter(x => x._at >= from && (!no||x.machine==no) && (!w||x.technician===w) && (!st||x.status===st) && (!k||(x.parameters||[]).some(p=>p.kind===k))
     && (!q || `${x.machine}호기 ${x.mold} ${x.product} ${x.technician} ${x.reason} ${x.notes}`.includes(q)));
   const so = $('lsort').value; r.sort((a,b)=> so==='old' ? a._at-b._at : so==='no' ? a.machine-b.machine||b._at-a._at : b._at-a._at);
+  const isStdRec = x => isDesignated(x.mold) && STD.get(x.mold).logbook_id===x.id;
+  r = [...r.filter(isStdRec), ...r.filter(x=>!isStdRec(x))];   // 표준조건(🏅)은 맨 위
   $('lkpis').innerHTML = [['조회 기록',r.length,'건'],['사출기',new Set(r.map(x=>x.machine)).size,`/ ${NOS.length}대`],['금형',new Set(r.map(x=>x.mold)).size,'개'],['이상 보고',r.filter(x=>x.status==='이상').length,'건']]
     .map(([l,v,u])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div></div>`).join('');
   $('lcnt').textContent = r.length + '건';
@@ -743,7 +745,7 @@ function renderList(){
     r.slice(0,300).map(x=>`<li><div class="rrow${lf.open===x.id?' open':''}" data-open="${esc(x.id)}">
       <span class="c-at"><b>${x._at.getMonth()+1}/${x._at.getDate()} (${wd[x._at.getDay()]})</b><small>${pad(x._at.getHours())}:${pad(x._at.getMinutes())}</small></span>
       <span class="c-no">${x.machine}<small>호기</small></span>
-      <span class="c-mold"><b>${esc(x.mold||'-')}</b><small>${esc(x.product||'')}</small></span>
+      <span class="c-mold"><b>${isStdRec(x)?'🏅 ':''}${esc(x.mold||'-')}</b><small>${esc(x.product||'')}</small></span>
       <span class="c-who">${esc(x.technician||'-')}</span>
       <span class="c-why">${esc(x.reason||'')}</span>
       <span class="c-chg">${chgCell(x)}</span>
@@ -811,7 +813,7 @@ function renderStd(){
     .filter(({r})=>!q || `${r.mold} ${r.product}`.toLowerCase().includes(q)).sort((a,b)=>String(a.r.mold).localeCompare(String(b.r.mold),'ko',{numeric:true}));
   $('stlist').innerHTML = rows.length ? `<li class="rrow rhead"><span>일시</span><span>호기</span><span>금형 · 제품</span><span>기사</span><span>불량률</span><span>생산량</span><span></span></li>` +
     rows.map(({r})=>{ const cs = condStat(r);
-      return `<li><div class="rrow" data-open="${esc(r.id)}"><span class="c-at"><b>${r._at.getMonth()+1}/${r._at.getDate()}</b><small>${r._at.getFullYear()}</small></span><span class="c-no">${r.machine}<small>호기</small></span><span class="c-mold"><b>${esc(r.mold||'-')}</b><small>${esc(r.product||'')}</small></span><span class="c-who">${esc(r.technician||'-')}</span><span>${cs?cs.ng.toFixed(1)+'%':'-'}</span><span>${cs?cs.vol.toLocaleString():'-'}</span><span class="c-st"><span class="badge b-ok">✔ 표준</span></span></div></li>`; }).join('')
+      return `<li><div class="rrow" data-open="${esc(r.id)}"><span class="c-at"><b>${r._at.getMonth()+1}/${r._at.getDate()}</b><small>${r._at.getFullYear()}</small></span><span class="c-no">${r.machine}<small>호기</small></span><span class="c-mold"><b>${esc(r.mold||'-')}</b><small>${esc(r.product||'')}</small></span><span class="c-who">${esc(r.technician||'-')}</span><span>${cs?cs.ng.toFixed(1)+'%':'-'}</span><span>${cs?cs.vol.toLocaleString():'-'}</span><span class="c-st"><span class="badge b-ok">🏅 표준</span></span></div></li>`; }).join('')
     : '<li class="empty">표준조건이 없습니다</li>';
 }
 document.addEventListener('input', e=>{ if (e.target.id==='stq') renderStd(); });
