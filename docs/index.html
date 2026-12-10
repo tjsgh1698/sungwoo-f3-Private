@@ -816,7 +816,7 @@ const gridEmpty = () => [...$('pgrid').querySelectorAll('.pb')].every(b=>!b.valu
 function applyStdPrefill(){ const hint=$('fstdhint'); const mold=$('fmold').value.trim();
   const sid = mold ? stdId(mold) : null; const sr = sid ? R.find(r=>r.id===sid) : null;
   if (sr){ fillFrom(sr); if(hint){ hint.style.display='block';
-      hint.innerHTML = isDesignated(mold) ? L("✔ 이 금형의 표준조건을 불러왔어요. 바뀐 값만 '후'에 입력하세요.") : L("실적이 가장 좋았던 조건을 참고로 불러왔어요(표준 아님). 바뀐 값만 '후'에 입력하세요."); } }
+      hint.innerHTML = isDesignated(mold) ? L("✔ 이 금형은 표준조건이 있어요. '전'에 표준 값을 불러왔으니, 바뀐 값만 '후'에 입력하세요.") : L("실적이 가장 좋았던 조건을 참고로 불러왔어요(표준 아님). 바뀐 값만 '후'에 입력하세요."); } }
   else if (hint){ hint.style.display='none'; hint.innerHTML=''; } }
 function initForm(){
   const now = new Date(); now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
