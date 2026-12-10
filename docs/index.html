@@ -639,7 +639,7 @@ function sideCounts(){
   const sq = (k,t,n,red) => `<a class="sub" href="#${k}">${t} <em class="${red&&n?'red':''}">(${n})</em></a>`;
   $('sq-m').innerHTML = [['bad','불량 알림',1],['run','가동 중',0],['stop','비가동 중',1],['norec','현재 금형 기록 없음',1]].map(([k,t,r])=>sq('m-'+k,t,M.filter(test[k]).length,r)).join('');
   const today = new Date().setHours(0,0,0,0);
-  $('sq-l').innerHTML = sq('l-all','전체 기록',R.length) + sq('l-today','오늘 등록',R.filter(r=>r._at>=today).length) + sq('l-un','미확인',R.filter(r=>r.status==='미확인').length,1) + sq('l-ng','이상 보고',R.filter(r=>r.status==='이상').length,1);
+  $('sq-l').innerHTML = sq('l-std','🏅 표준조건',STD.size) + sq('l-all','전체 기록',R.length) + sq('l-today','오늘 등록',R.filter(r=>r._at>=today).length) + sq('l-un','미확인',R.filter(r=>r.status==='미확인').length,1) + sq('l-ng','이상 보고',R.filter(r=>r.status==='이상').length,1);
   if ($('sq-maint')){ const overdue = M.filter(m=>{ if (!isCoating(m)) return false; const mold = m.mold||lastRec(m.no)?.mold; const r = lastMaintMold(mold,'pad'); return !r || daysAgo(r._at)>=CFG.padWarnDays; }).length;
     $('sq-maint').innerHTML = `<a class="sub" href="#maint">${L('흡착패드')} ${lang==='vi'?'cần thay':'교체 요망'} <em class="${overdue?'red':''}">(${overdue})</em></a><a class="sub" href="#maint">${lang==='vi'?'Tất cả bảo trì':'전체 정비 기록'} <em>(${MT.length})</em></a>`; }
 }
@@ -1201,7 +1201,7 @@ const VIEWS = ['machines','list','engineers','molds','new','lens','maint','stock
 function route(){
   let h = location.hash.slice(1);
   if (h.startsWith('m-')){ mf = h.slice(2); history.replaceState(null,'','#machines'); h = 'machines'; }
-  if (h.startsWith('l-')){ const k = h.slice(2); fillSel(); ['lno','lw','ls','lk'].forEach(id=>$(id).value=''); $('lq').value=''; lf.p = k==='today' ? '1' : 'all'; if (k==='un') $('ls').value='미확인'; if (k==='ng') $('ls').value='이상'; history.replaceState(null,'','#list'); h = 'list'; }
+  if (h.startsWith('l-')){ const k = h.slice(2); fillSel(); ['lno','lw','ls','lk'].forEach(id=>$(id).value=''); $('lq').value=''; lf.p = k==='today' ? '1' : 'all'; if (k==='un') $('ls').value='미확인'; if (k==='ng') $('ls').value='이상'; lstd = k==='std'; history.replaceState(null,'','#list'); h = 'list'; }
   const v = VIEWS.includes(h) ? h : 'machines';
   $('v-machines').hidden = v!=='machines'; $('v-list').hidden = v!=='list'; $('v-group').hidden = !['engineers','molds'].includes(v); $('v-new').hidden = v!=='new'; $('v-lens').hidden = v!=='lens'; $('v-maint').hidden = v!=='maint'; $('v-stock').hidden = v!=='stock';
   document.querySelectorAll('[data-v]').forEach(a=>a.classList.toggle('on', a.dataset.v===v)); sideCounts();
