@@ -318,7 +318,9 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
       <div id="ltech"></div>
       <div class="bar"><span id="lper" class="chips"></span><input class="search" id="lq" placeholder="검색 · Tìm khuôn, sản phẩm, nhân viên"></div>
       <div class="sels"><select id="lno"></select><select id="lw"></select><select id="ls"></select><select id="lk"></select></div>
-      <div class="lh"><b>기록 <span id="lcnt"></span></b><select id="lsort"><option value="new">최신 일시순</option><option value="old">오래된 일시순</option><option value="no">사출기 번호순</option></select></div>
+      <div class="lh"><b>🏅 표준조건 <span id="stcnt"></span></b></div>
+      <ul class="recs" id="stdrecs"></ul>
+      <div class="lh"><b>전체 기록 <span id="lcnt"></span></b><select id="lsort"><option value="new">최신 일시순</option><option value="old">오래된 일시순</option><option value="no">사출기 번호순</option></select></div>
       <ul class="recs" id="recs"></ul>
       <p class="note">등록 일시는 한국시간 기준. 기록은 작업자가 보고한 값이며, 사출기 실시간 운전값은 아닙니다.</p>
     </section>
@@ -710,8 +712,18 @@ function renderList(){
     && (!q || `${x.machine}호기 ${x.mold} ${x.product} ${x.technician} ${x.reason} ${x.notes}`.includes(q)));
   const so = $('lsort').value; r.sort((a,b)=> so==='old' ? a._at-b._at : so==='no' ? a.machine-b.machine||b._at-a._at : b._at-a._at);
   const isStdRec = x => isDesignated(x.mold) && STD.get(x.mold).logbook_id===x.id;
-  r = [...r.filter(isStdRec), ...r.filter(x=>!isStdRec(x))];   // 표준조건(🏅)은 맨 위
-  $('lkpis').innerHTML = [['조회 기록',r.length,'건'],['사출기',new Set(r.map(x=>x.machine)).size,`/ ${NOS.length}대`],['금형',new Set(r.map(x=>x.mold)).size,'개'],['이상 보고',r.filter(x=>x.status==='이상').length,'건']]
+  const sq = $('lq').value.trim().toLowerCase();
+  const sr = [...STD.values()].map(t=>R.find(x=>x.id===t.logbook_id)).filter(x=>x && (!sq || `${x.machine}호기 ${x.mold} ${x.product}`.toLowerCase().includes(sq)))
+    .sort((a,b)=>String(a.mold).localeCompare(String(b.mold),'ko',{numeric:true}));
+  $('stcnt').textContent = sr.length + '건';
+  $('stdrecs').innerHTML = sr.length ? sr.map(x=>{ const cs = auth ? condStat(x) : null; return `<li><div class="rrow${lf.open===x.id?' open':''}" data-open="${esc(x.id)}">
+      <span class="c-at"><b>${x._at.getMonth()+1}/${x._at.getDate()}</b><small>${x._at.getFullYear()}</small></span>
+      <span class="c-no">${x.machine}<small>호기</small></span>
+      <span class="c-mold"><b>🏅 ${esc(x.mold||'-')}</b><small>${esc(x.product||'')}</small></span>
+      <span class="c-who">${esc(x.technician||'-')}</span>
+      <span class="c-why">${cs?`불량 ${cs.ng.toFixed(1)}%`:''}</span>
+      <span class="c-chg">${chgCell(x)}</span>
+      <span class="c-st"><span class="badge b-ok">표준</span></span></div></li>`; }).join('') : '<li class="empty">표준조건이 없습니다</li>';  $('lkpis').innerHTML = [['조회 기록',r.length,'건'],['사출기',new Set(r.map(x=>x.machine)).size,`/ ${NOS.length}대`],['금형',new Set(r.map(x=>x.mold)).size,'개'],['이상 보고',r.filter(x=>x.status==='이상').length,'건']]
     .map(([l,v,u])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div></div>`).join('');
   $('lcnt').textContent = r.length + '건';
   // 기사 능력치 (관리자 전용, 기사 선택 시)
