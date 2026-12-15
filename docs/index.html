@@ -840,8 +840,12 @@ function resolveStdMold(v){ v=(v||'').trim(); if(!v) return v; if (STD.has(v)||M
   const st=hit.filter(k=>STD.has(k)); const pool=st.length?st:hit; return pool.sort((x,y)=>cnt.get(y)-cnt.get(x))[0]; }   // 숫자만 쳐도 등록된 금형 인식(표준 있는 쪽 우선)
 function applyStdPrefill(){ const hint=$('fstdhint'); let mold=$('fmold').value.trim(); const rm=resolveStdMold(mold); if (rm!==mold){ mold=rm; $('fmold').value=rm; const p=prodForMold(rm); if (p) $('fprod').value=p; }
   const sid = mold ? stdId(mold) : null; const sr = sid ? R.find(r=>r.id===sid) : null;
-  if (sr){ fillFrom(sr); if(hint){ hint.style.display='block';
-      hint.innerHTML = isDesignated(mold) ? L("✔ 이 금형은 표준조건이 있어요. '전'에 표준 값을 불러왔으니, 바뀐 값만 '후'에 입력하세요.") : L("실적이 가장 좋았던 조건을 참고로 불러왔어요(표준 아님). 바뀐 값만 '후'에 입력하세요."); } }
+  if (sr){ fillFrom(sr);
+    const CORE=['speed','injectionPressure','injectionPosition','transfer','holding','holdingTime','metering','meteringSpeed','backPressure','cylinderTemperature','runner','water','hydraulicOilTemperature','coolingTime'];
+    const miss = CORE.filter(k=>!(sr.parameters||[]).some(p=>p.kind===k && ((p.after!==''&&p.after!=null)||(p.before!==''&&p.before!=null)))).map(k=>KN[k]);
+    if(hint){ hint.style.display='block';
+      hint.innerHTML = isDesignated(mold) ? L("✔ 이 금형은 표준조건이 있어요. '전'에 표준 값을 불러왔으니, 바뀐 값만 '후'에 입력하세요.") : L("실적이 가장 좋았던 조건을 참고로 불러왔어요(표준 아님). 바뀐 값만 '후'에 입력하세요.")
+      + (miss.length ? `<div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:#fff1f0;border:1px solid #f3b9b4;color:#b4231a;font-weight:800">${L('⚠ 비어 있는 항목은 반드시 채워 주세요!')} <span style="font-weight:700">${miss.map(esc).join(' · ')}</span></div>` : ''); } }
   else if (hint){ hint.style.display='none'; hint.innerHTML=''; } }
 function initForm(){
   const now = new Date(); now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
