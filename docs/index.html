@@ -645,6 +645,15 @@ function sideCounts(){
     $('sq-maint').innerHTML = `<a class="sub" href="#maint">${L('흡착패드')} ${lang==='vi'?'cần thay':'교체 요망'} <em class="${overdue?'red':''}">(${overdue})</em></a><a class="sub" href="#maint">${lang==='vi'?'Tất cả bảo trì':'전체 정비 기록'} <em>(${MT.length})</em></a>`; }
 }
 const LANES = [['1라인','1~14호기',n=>n<=14],['2라인','15~28호기',n=>n>=15&&n<=28],['3라인','29~45호기',n=>n>=29]];
+function weekNgCard(){
+  const now = new Date(Date.now()+9*3600000), dow = (now.getUTCDay()+6)%7;   // 월=0 (한국시간)
+  const kst0 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 9*3600000;   // 오늘 0시(KST) epoch
+  const ws = kst0 - dow*86400000, ps = ws - 7*86400000;
+  const agg = (a,b)=>{ let p=0,n=0; PR.forEach(r=>{ if (r._d>=a && r._d<b){ p+=+r.prod_qty||0; n+=+r.bad_qty||0; } }); return (p+n) ? { r:n/(p+n)*100, v:p+n } : null; };
+  const cw = agg(ws, kst0+86400000), pw = agg(ps, ws);
+  const d = cw && pw ? cw.r-pw.r : null;
+  return `<div class="td"><span class="l">${L('이번 주 불량률')}</span><span class="v" style="color:${cw&&cw.r>=2?'var(--bad)':'inherit'}">${cw?cw.r.toFixed(2):'-'}<small>%</small></span><span class="l" style="font-weight:500">${pw?`${L('지난주')} ${pw.r.toFixed(2)}%`:''}${d!==null?` · <b style="color:${d>0?'var(--bad)':'#1b7a46'}">${d>0?'▲':'▼'}${Math.abs(d).toFixed(2)}</b>`:''}</span></div>`;
+}
 function renderMachines(){
   setMes(); sideCounts();
   const run = M.filter(m=>m.status==='RUN').length, prod = M.reduce((a,m)=>a+m.prod,0), ng = M.reduce((a,m)=>a+m.ng,0);
@@ -652,6 +661,7 @@ function renderMachines(){
   $('today').innerHTML = `<div class="td navy"><span class="l">${L('지금 가동')}</span><span class="v">${run}<small>/ ${NOS.length}${L('대')}</small></span><span class="meter"><i style="width:${run/NOS.length*100}%"></i></span></div>
     <div class="td"><span class="l">${L('오늘 양품')}</span><span class="v">${mesAt?prod.toLocaleString():'-'}<small>EA</small></span></div>
     <div class="td"><span class="l">${L('불량률')}</span><span class="v" style="color:${(prod+ng)&&ng/(prod+ng)>=.02?'var(--bad)':'inherit'}">${mesAt&&(prod+ng)?(ng/(prod+ng)*100).toFixed(2):'-'}<small>%</small></span></div>
+    ${weekNgCard()}
     <div class="td"><span class="l">${L('오늘 조건 기록')}</span><span class="v">${tr.length}<small>${L('건')}</small></span></div>
     <div class="td"><span class="l">${L('미확인 · 이상')}</span><span class="v">${R.filter(r=>r.status==='미확인').length}<small>· <b style="color:var(--bad)">${R.filter(r=>r.status==='이상').length}</b></small></span></div>`;
   $('mchips').innerHTML = FILTERS.map(([k,t])=>`<button class="gchip ${CHIPC[k]||''}${mf===k?' on':''}" data-mf="${k}">${L(t)} ${M.filter(test[k]).length}${k==='all'?L('대'):''}</button>`).join('');
