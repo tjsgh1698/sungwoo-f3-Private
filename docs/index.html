@@ -360,7 +360,8 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
       <div class="lgrid" id="lens"></div>
       <form id="lform" class="form lform" hidden autocomplete="off">
         <div class="subh" id="lformtitle">새 한도기준 등록</div>
-        <label style="font-weight:600">사진 선택 <input type="file" id="lfile" accept="image/*"></label>
+        <label style="font-weight:600">사진 선택 <input type="file" id="lfile" accept="image/*" multiple></label>
+        <div id="lthumbs" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"></div>
         <div id="lpick-wrap" hidden>
           <div class="lpick-toolbar">
             <label>원 크기 <input type="range" id="lrsize" min="2" max="15" value="7" step="1"><span id="lrsizeval" style="font-weight:600;color:var(--pri)">7</span></label>
@@ -938,10 +939,11 @@ async function renderLens(){
   $('lchips').innerHTML = [['all','전체'],['OK','OK 한도 승인'],['NG','NG 불가'],['CHECK','확인 필요']].map(([k,t])=>'<button class="gchip '+(k==='NG'?'r':k==='CHECK'?'y':'')+(lensF===k?' on':'')+'" data-lf="'+k+'">'+t+' '+LENS.filter(x=>k==='all'||x.status===k).length+'</button>').join('');
   const q = $('lensq').value.trim().toLowerCase();
   const list = LENS.filter(x=>(lensF==='all'||x.status===lensF) && (!q || (x.product+' '+x.defect+' '+(x.data.position||'')+' '+(x.data.approver||'')+' '+(x.side||'')).toLowerCase().includes(q)));
+  list.sort((a,b)=>(b.date||'').localeCompare(a.date||'') || String(a.data.group||a.id).localeCompare(String(b.data.group||b.id)) || (a.data.gi||0)-(b.data.gi||0));
   $('lens').innerHTML = list.length ? list.map(x=>{ const st = LST[x.status]||['-',''];
     return '<div class="lc" data-lz="'+esc(x.id)+'"><div class="lph" data-lid="'+esc(x.id)+'" role="img" aria-label="'+esc(x.product)+' 한도 사진"></div>'+
       '<div class="lc-b"><b>'+esc(x.product)+(x.side?' · '+esc(x.side):'')+'</b><span>'+esc(x.defect||'-')+(x.data.position?' · '+esc(x.data.position):'')+'</span>'+
-      '<span class="m"><span class="tag '+st[1]+'">'+st[0]+'</span> '+esc(x.data.approver||'')+' '+esc(x.date||'')+'</span>'+((lensOK||auth)?'<div class="lc-adm"><button type="button" class="lc-ed" data-ledit="'+esc(x.id)+'">'+L('수정')+'</button><button type="button" class="lc-dl" data-ldel="'+esc(x.id)+'">'+L('삭제')+'</button></div>':'')+'</div></div>';
+      '<span class="m"><span class="tag '+st[1]+'">'+st[0]+'</span> '+esc(x.data.approver||'')+' '+esc(x.date||'')+(x.data.gn>1?' · 사진 '+x.data.gi+'/'+x.data.gn:'')+'</span>'+((lensOK||auth)?'<div class="lc-adm"><button type="button" class="lc-ed" data-ledit="'+esc(x.id)+'">'+L('수정')+'</button><button type="button" class="lc-dl" data-ldel="'+esc(x.id)+'">'+L('삭제')+'</button></div>':'')+'</div></div>';
   }).join('') : '<div class="empty">'+(lang==='vi'?'Không có giới hạn phù hợp':'조건에 맞는 한도기준이 없습니다')+'</div>';
   for (const el of $('lens').querySelectorAll('.lph[data-lid]')) showLensImg(el);
 }
@@ -966,10 +968,11 @@ function zoomLens(id){
 }
 $('lensq').addEventListener('input', renderLens);
 $('lnew').addEventListener('click', ()=>{ $('lform').hidden = false; $('ldate').value = new Date().toISOString().slice(0,10); $('lformtitle').textContent = '새 한도기준 등록'; $('lform').scrollIntoView({behavior:'smooth'}); });
-$('lcancel').addEventListener('click', ()=>{ $('lform').reset(); $('lform').hidden = true; $('lpick-wrap').hidden = true; lmarks = []; lnewImg = null; lensEdit = null; lRotation = 0; lOrigBm = null; const b = $('lform').querySelector('button[type=submit]'); if (b) b.textContent = '등록하기'; $('lmsg2').textContent = ''; $('limginfo').textContent=''; });
+$('lcancel').addEventListener('click', ()=>{ $('lform').reset(); $('lform').hidden = true; $('lpick-wrap').hidden = true; lmarks = []; slots = []; $('lthumbs').innerHTML=''; $('lfile').multiple = true; lnewImg = null; lensEdit = null; lRotation = 0; lOrigBm = null; const b = $('lform').querySelector('button[type=submit]'); if (b) b.textContent = '등록하기'; $('lmsg2').textContent = ''; $('limginfo').textContent=''; });
 // 슬라이더 라벨 연동
 $('lrsize').addEventListener('input', ()=>{ $('lrsizeval').textContent=$('lrsize').value; redrawMarks(); });
 $('lrstroke').addEventListener('input', ()=>{ $('lrstrokeval').textContent=$('lrstroke').value; redrawMarks(); });
+let slots = [], cur = 0;
 let lnewImg = null, lensEdit = null, lRotation = 0, lOrigBm = null, lCW=0, lCH=0;
 function getLMarkRadius(){ return parseInt($('lrsize').value,10)/100; }
 function getLMarkSW(){ return parseInt($('lrstroke').value,10); }
@@ -979,7 +982,7 @@ function redrawMarks(){
   $('lsvg').innerHTML = marksSvg(lmarks, lCW, lCH);
 }
 // 사진 canvas 적용 (회전 포함)
-async function applyImgCanvas(){
+async function applyImgCanvas(keep){
   if(!lOrigBm) return;
   const rot = ((lRotation%360)+360)%360;
   const sw = rot===90||rot===270 ? lOrigBm.height : lOrigBm.width;
@@ -998,20 +1001,23 @@ async function applyImgCanvas(){
   const fmt=lnewImg.startsWith('data:image/webp')?'image/webp':'image/jpeg';
   const baseQ=fmt==='image/webp'?.78:.72;
   for(let q=baseQ-.1; lnewImg.length>130*1024*1.37&&q>=.3; q-=.1) lnewImg=c.toDataURL(fmt,q);
-  lmarks=[]; lCW=cw; lCH=ch;
+  if(!keep) lmarks=[]; lCW=cw; lCH=ch;
   $('lsvg').setAttribute('viewBox','0 0 '+cw+' '+ch);
   $('limg').src=lnewImg; $('lsvg').innerHTML='';
   const kb=Math.round(lnewImg.length*3/4/1024);
   $('limginfo').textContent='사진: '+cw+'×'+ch+' · '+kb+'KB ('+fmt.split('/')[1].toUpperCase()+' 자동압축)';
 }
+function saveSlot(){ const t=slots[cur]; if(!t) return; t.rot=lRotation; t.marks=lmarks.slice(); t.img=lnewImg; t.w=lCW; t.h=lCH; }
+async function loadSlot(j, keep){ cur=j; const t=slots[j]; if(!t.bm) t.bm=await createImageBitmap(t.f); lOrigBm=t.bm; lRotation=t.rot; lmarks=t.marks.slice(); await applyImgCanvas(true); }
+function renderThumbs(){ $('lthumbs').innerHTML = slots.length>1 ? slots.map((t,i)=>{ if(!t.url) t.url=URL.createObjectURL(t.f); return '<img src="'+t.url+'" data-th="'+i+'" style="width:56px;height:56px;object-fit:cover;border-radius:8px;cursor:pointer;border:3px solid '+(i===cur?'var(--pri,#d3232a)':'transparent')+'" title="'+(t.marks.length?'표시 '+t.marks.length+'개':'표시 없음')+'">'; }).join('')+'<span class="note" style="align-self:center">사진마다 표시(원)를 각각 찍어 주세요 ('+(cur+1)+'/'+slots.length+')</span>' : ''; }
+$('lthumbs').addEventListener('click', async e=>{ const i=e.target.dataset?.th; if(i===undefined) return; saveSlot(); await loadSlot(+i); renderThumbs(); });
 $('lfile').addEventListener('change', async ()=>{
-  const f=$('lfile').files[0]; if(!f) return;
-  lOrigBm = await createImageBitmap(f);
-  lRotation=0; lmarks=[];
-  await applyImgCanvas();
+  const fs=[...$('lfile').files]; if(!fs.length) return;
+  slots = fs.map(f=>({f,bm:null,rot:0,marks:[],img:null,w:0,h:0,url:null}));
+  lmarks=[]; await loadSlot(0); renderThumbs();
   $('lpick-wrap').hidden=false;
 });
-$('lrotcw').addEventListener('click', async ()=>{ lRotation=(lRotation+90)%360; await applyImgCanvas(); });
+$('lrotcw').addEventListener('click', async ()=>{ lRotation=(lRotation+90)%360; await applyImgCanvas(); renderThumbs(); });
 $('lclearmarks').addEventListener('click', ()=>{ lmarks=[]; redrawMarks(); });
 $('lpick').addEventListener('click', e=>{
   const b=$('limg').getBoundingClientRect();
@@ -1022,7 +1028,7 @@ $('lpick').addEventListener('click', e=>{
   redrawMarks();
 });
 function editLens(id){ const x = LENS.find(l=>l.id===id); if (!x) return; if (!lensOK && !auth){ alert(lang==='vi'?'Nhập mật khẩu mới sửa được.':'비밀번호 입력 후 수정할 수 있어요.'); return; }
-  lensEdit = id; lnewImg = null; lmarks = (x.data.marks||[]).slice(); lRotation=0; lOrigBm=null;
+  lensEdit = id; slots = []; $('lthumbs').innerHTML=''; $('lfile').multiple = false; lnewImg = null; lmarks = (x.data.marks||[]).slice(); lRotation=0; lOrigBm=null;
   $('lform').hidden = false; $('lpick-wrap').hidden = true; $('lsvg').innerHTML = '';
   $('lprod').value = x.product||''; $('lside').value = x.side||''; $('ldef').value = x.defect||''; $('lpos').value = x.data.position||'';
   $('lst').value = x.status||'OK'; $('lappr').value = x.data.approver||''; $('ldate').value = x.date||'';
@@ -1039,11 +1045,12 @@ async function delLens(id){ const x = LENS.find(l=>l.id===id); if (!x) return; i
 $('lform').addEventListener('submit', async e=>{
   e.preventDefault();
   const editing = lensEdit;
-  if (!editing && !lnewImg) return;
+  if (!editing && !slots.length) return;
+  if (!editing){ saveSlot(); for (let j=0;j<slots.length;j++){ if(!slots[j].img){ await loadSlot(j); saveSlot(); } } }
   const base = editing ? (LENS.find(l=>l.id===editing)?.data || {}) : {};
   const id = editing || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
   const d = { ...base, id, product:$('lprod').value.trim(), side:$('lside').value, defect:$('ldef').value.trim(), position:$('lpos').value.trim(), status:$('lst').value, condition:$('lcond').value.trim(), approver:$('lappr').value.trim(), date:$('ldate').value, source:'f3-site' };
-  if (lnewImg) d.marks = lmarks;
+  if (lnewImg && editing) d.marks = lmarks;
   const core = { product:d.product, side:d.side, defect:d.defect, status:d.status, date:d.date, data:d };
   try {
     if (editing){
@@ -1052,8 +1059,13 @@ $('lform').addEventListener('submit', async e=>{
       if (lnewImg){ lensImg.set(editing, lnewImg); lensSize.set(editing,[$('limg').naturalWidth,$('limg').naturalHeight]); }
       const idx = LENS.findIndex(l=>l.id===editing); if (idx>=0) LENS[idx] = { id:editing, ...core };
     } else {
-      await sb('lens_limits', { method:'POST', headers:{ Prefer:'return=minimal' }, body:JSON.stringify({ id, ...core, img:lnewImg }) });
-      lensImg.set(id, lnewImg); lensSize.set(id,[$('limg').naturalWidth,$('limg').naturalHeight]); LENS.unshift({ id, ...core });
+      const gid = slots.length>1 ? (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())) : null;
+      for (let j=0;j<slots.length;j++){ const t=slots[j]; const nid = j===0 ? id : (crypto.randomUUID ? crypto.randomUUID() : id+'-'+j);
+        const dd = { ...d, id:nid, marks:t.marks }; if (gid){ dd.group=gid; dd.gi=j+1; dd.gn=slots.length; }
+        const cc = { ...core, data:dd };
+        await sb('lens_limits', { method:'POST', headers:{ Prefer:'return=minimal' }, body:JSON.stringify({ id:nid, ...cc, img:t.img }) });
+        lensImg.set(nid, t.img); lensSize.set(nid,[t.w,t.h]); }
+      await loadLens();
     }
     $('lcancel').click(); renderLens();
   } catch { $('lmsg2').textContent = (editing?'수정':'등록')+' 실패. 관리자 로그인·인터넷을 확인해 주세요.'; }
