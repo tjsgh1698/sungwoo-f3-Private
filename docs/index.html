@@ -518,7 +518,7 @@ let auth = null;
 try { auth = JSON.parse(localStorage.getItem('f3auth') || 'null'); } catch {}
 const saveAuth = a => { auth = a; try { a ? localStorage.setItem('f3auth', JSON.stringify(a)) : localStorage.removeItem('f3auth'); } catch {} };
 async function sb(path, opt = {}){
-  const r = await fetch(`${CFG.sb.url}/rest/v1/${path}`, { ...opt, headers:{ apikey:CFG.sb.key, ...(auth ? { Authorization:`Bearer ${auth.at}` } : {}), 'content-type':'application/json', ...(opt.headers||{}) } });
+  const r = await fetch(`${CFG.sb.url}/rest/v1/${path}`, { ...opt, headers:{ apikey:CFG.sb.key, ...(auth && !opt.anon ? { Authorization:`Bearer ${auth.at}` } : {}), 'content-type':'application/json', ...(opt.headers||{}) } });
   if (r.status === 401 && auth){ saveAuth(null); return sb(path, opt); }
   if (!r.ok) throw new Error(await r.text()); return r.status === 201 || r.status === 204 ? null : r.json();
 }
@@ -618,11 +618,11 @@ const isDesignated = mold => STD.has(mold);                          // 관리�
 function stdId(mold){ const s=STD.get(mold); if (s&&s.logbook_id) return s.logbook_id; const m=MY.get(mold); return m?m.best:null; }  // 지정 우선, 없으면 실적 최고(추천)
 async function setStd(id){ if(!auth) return; const r=R.find(x=>x.id===id); if(!r||!r.mold) return;
   const row={ mold:r.mold, logbook_id:id, product:r.product||'', set_by:'admin', updated_at:new Date().toISOString() };
-  try { await sb('mold_standard?on_conflict=mold',{ method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:JSON.stringify(row) });
+  try { await sb('mold_standard?on_conflict=mold',{ anon:true, method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:JSON.stringify(row) });
     STD.set(r.mold,row); buildYields(); closeRec(); route(); }
   catch { alert(lang==='vi'?'Lỗi mạng':'표준 지정 실패. 인터넷 확인 후 다시.'); } }
 async function unStd(mold){ if(!auth) return;
-  try { await sb(`mold_standard?mold=eq.${encodeURIComponent(mold)}`,{ method:'DELETE', headers:{ Prefer:'return=minimal' } });
+  try { await sb(`mold_standard?mold=eq.${encodeURIComponent(mold)}`,{ anon:true, method:'DELETE', headers:{ Prefer:'return=minimal' } });
     STD.delete(mold); buildYields(); closeRec(); route(); }
   catch { alert(lang==='vi'?'Lỗi mạng':'표준 해제 실패. 인터넷 확인 후 다시.'); } }
 
