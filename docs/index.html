@@ -1288,6 +1288,8 @@ applyStatic();   // 저장된 언어로 정적 라벨·토글 초기화
 refresh().then(()=>{ if (['#new','#lens','#maint'].includes(location.hash)) route(); });
 setInterval(refresh, CFG.pollSec*1000);
 }
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
