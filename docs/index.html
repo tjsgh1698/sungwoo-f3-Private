@@ -650,9 +650,8 @@ function weekNgCard(){
   const kst0 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 9*3600000;   // 오늘 0시(KST) epoch
   const ws = kst0 - dow*86400000, ps = ws - 7*86400000;
   const agg = (a,b)=>{ let p=0,n=0; PR.forEach(r=>{ if (r._d>=a && r._d<b){ p+=+r.prod_qty||0; n+=+r.bad_qty||0; } }); return (p+n) ? { r:n/(p+n)*100, v:p+n } : null; };
-  const cw = agg(ws, kst0+86400000), pw = agg(ps, ws);
-  const d = cw && pw ? cw.r-pw.r : null;
-  return `<div class="td"><span class="l">${L('이번 주 불량률')}</span><span class="v" style="color:${cw&&cw.r>=2?'var(--bad)':'inherit'}">${cw?cw.r.toFixed(2):'-'}<small>%</small></span><span class="l" style="font-weight:500">${pw?`${L('지난주')} ${pw.r.toFixed(2)}%`:''}${d!==null?` · <b style="color:${d>0?'var(--bad)':'#1b7a46'}">${d>0?'▲':'▼'}${Math.abs(d).toFixed(2)}</b>`:''}</span></div>`;
+  const cw = agg(ws, kst0+86400000);
+  return `<div class="td"><span class="l">${L('이번 주 불량률')}</span><span class="v" style="color:${cw&&cw.r>=2?'var(--bad)':'inherit'}">${cw?cw.r.toFixed(2):'-'}<small>%</small></span></div>`;
 }
 function renderMachines(){
   setMes(); sideCounts();
