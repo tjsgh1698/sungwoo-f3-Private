@@ -1168,8 +1168,8 @@ function renderStockUI(data){
 }
 function updateStockNav(){
   const ne=document.getElementById('nav-stock'),ns=document.getElementById('nsec-stock');
-  if(ne)ne.style.display=auth?'':'none';
-  if(ns)ns.style.display=auth?'':'none';
+  if(ne)ne.style.display='none';
+  if(ns)ns.style.display='none';   // 재고 메뉴 제거(12/18 사용자)
   document.querySelectorAll('a[data-v="lens"]').forEach(a=>{ (a.closest('.nsec')||a).style.display=auth?'':'none'; });   // 렌즈 한도기준: 관리자 로그인 시에만 메뉴 노출
 }
 
@@ -1227,7 +1227,7 @@ $('mtf').addEventListener('submit', async e=>{
 });
 
 /* ---------- 화면 전환 / 이벤트 ---------- */
-const VIEWS = ['machines','list','engineers','molds','new','lens','maint','stock'];
+const VIEWS = ['machines','list','engineers','molds','new','lens','maint'];
 function route(){
   let h = location.hash.slice(1);
   if (h.startsWith('m-')){ mf = h.slice(2); history.replaceState(null,'','#machines'); h = 'machines'; }
@@ -1241,7 +1241,6 @@ function route(){
   if (v==='new') initForm();
   if (v==='lens') renderLens();
   if (v==='maint') initMaint();
-  if (v==='stock') renderStock();
 }
 addEventListener('hashchange', ()=>{ closeRec(); route(); scrollTo(0,0); });
 addEventListener('keydown', e=>{ if (e.key==='Escape') closeRec(); });
