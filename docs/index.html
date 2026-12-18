@@ -824,7 +824,7 @@ function renderGroup(kind){
 
 /* ---------- 기록 등록 (일지식 단별 조건) ---------- */
 let fst = '미확인', pre = null, recEdit = null;
-function editRec(id){ if (!auth) return; pre = { edit:id }; closeRec(); location.hash = '#new'; if (location.hash==='#new') route(); }
+function editRec(id){ if (!auth) return; pre = { edit:id }; closeRec(); if (location.hash==='#new') route(); else location.hash = '#new'; }   // hashchange가 route()를 한 번 더 불러 빈 폼으로 덮던 버그 수정
 async function delRec(id){ if (!auth) return; const r = R.find(x=>x.id===id); if (!r) return;
   if (isDesignated(r.mold) && STD.get(r.mold).logbook_id===id && !confirm('⚠ 이 기록은 표준조건(배지)입니다. 삭제하면 표준이 사라져요. 계속할까요?')) return;
   if (!confirm(lang==='vi'?`Xóa bản ghi ${r.machine} · ${r.mold||''}?\nKhông thể hoàn tác.`:`${r.machine}호기 · ${r.mold||''} 조건기록을 삭제할까요?\n되돌릴 수 없어요.`)) return;
