@@ -1170,6 +1170,7 @@ function updateStockNav(){
   const ne=document.getElementById('nav-stock'),ns=document.getElementById('nsec-stock');
   if(ne)ne.style.display=auth?'':'none';
   if(ns)ns.style.display=auth?'':'none';
+  document.querySelectorAll('a[data-v="lens"]').forEach(a=>{ (a.closest('.nsec')||a).style.display=auth?'':'none'; });   // 렌즈 한도기준: 관리자 로그인 시에만 메뉴 노출
 }
 
 /* ---------- 정비 이력 (흡착패드·금형세척) ---------- */
