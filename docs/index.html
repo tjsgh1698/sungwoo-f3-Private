@@ -284,6 +284,44 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 @media(max-width:1100px){#side{display:none}.brand{width:auto}}
 @media(max-width:900px){.rhead{display:none}.rrow{grid-template-columns:50px minmax(0,1fr) auto;grid-template-areas:"no mold st" "no why chg" "at at who";gap:3px 10px;padding:10px 12px}.c-no{grid-area:no;align-self:start}.c-mold{grid-area:mold}.c-st{grid-area:st;justify-self:end}.c-chg{grid-area:chg;justify-self:end}.c-at{grid-area:at;font-size:.78rem;color:var(--mut)}.c-at b{display:inline;margin-right:4px}.c-who{grid-area:who;font-size:.8rem;justify-self:end}.c-why{grid-area:why}.sheet{grid-template-columns:1fr}.srk{width:74px}}
 @media(max-width:720px){html{font-size:14px}#top{height:auto;flex-wrap:wrap;padding:0}.brand{padding:8px 12px;flex:1}.top-r{padding-right:12px}.topnav{order:3;flex:1 1 100%;height:48px;padding:0 4px;border-top:1px solid rgba(255,255,255,.12)}.today{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.td{padding:8px 10px}.td .v{font-size:1.25rem}.td .l{font-size:.72rem}.td:nth-child(n+4){display:none}.ph p{display:none}.topnav a{padding:0 12px;font-size:.95rem}.topnav a .vn{display:none}#side{display:none}main{padding:0 12px 32px}.board{grid-template-columns:minmax(0,1fr);padding:6px}.prow{grid-template-columns:minmax(0,1fr)}.rh{grid-template-columns:52px minmax(0,1fr)}.rh .badge{grid-column:2;justify-self:start}.rm{grid-column:1/-1}.mes span{display:none}#side{top:0}}
+
+/* ===== 새 디자인 (12/21) ===== */
+:root{--bg:#f4f5f7;--panel:#fff;--line:#e6e8ec;--line2:#f0f1f4;--head:#f7f8fa;--pri:#d3232a;--pri-d:#a8161c;--pri-bg:#fdf0f1;--ink:#0f1722;--ink2:#3d4654;--mut:#8a93a1;--sh:0 1px 2px rgba(15,23,34,.04),0 4px 16px rgba(15,23,34,.06)}
+body{background:var(--bg);font-feature-settings:"tnum";-webkit-font-smoothing:antialiased}
+#top{background:#11161d;border-bottom:0;box-shadow:0 1px 0 #1e2530}
+.topnav a{color:#aeb6c2;font-size:.98rem}.topnav a.on{color:#fff;border-bottom-color:#ff5a60;background:#1e2530}.topnav a:hover{background:#1a2029}
+#side{background:#11161d;border-right:0;color:#c9d0da}
+.side-title{background:#11161d!important;color:#fff!important;border-bottom:1px solid #1e2530}.side-title small{color:#7d8794}
+.side-act{border-bottom:1px solid #1e2530}.nsec{border-bottom:1px solid #1a2029}
+.nsec-t{color:#e6e9ee}.nsec-t:hover,.nsec-t.on{color:#ff6b70}.sub{color:#aeb6c2}.sub::before{color:#4d5663}.sub:hover{background:#1e2530;color:#fff}.sub em{color:#7d8794}.sub em.red{color:#ff8b8f}
+.side-foot{border-top:1px solid #1e2530;color:#6d7783}.side-foot a{color:#9aa3af}
+.btn{border-radius:10px}.btn.pri,.side-act .btn{background:linear-gradient(135deg,#ef3a41,#b3121c);border-color:#b3121c;color:#fff;box-shadow:0 6px 16px rgba(211,35,42,.25)}
+.ph{border-bottom:0;padding:20px 0 8px}.ph h1{font-size:1.6rem;letter-spacing:-.02em}
+main{padding:0 26px 40px}
+select,input,textarea{border-radius:10px;background:#fff}
+.gchip{border-radius:999px;border-color:var(--line);background:#fff;box-shadow:0 1px 2px rgba(15,23,34,.04)}.gchip.on{background:#0f1722;border-color:#0f1722;color:#fff}
+.today{gap:14px;margin-bottom:18px}
+.td{background:#fff;border:0;border-radius:14px;box-shadow:var(--sh);padding:16px 18px}
+.td .v{font-size:2rem;letter-spacing:-.03em}
+.td.navy{background:linear-gradient(135deg,#1a212b,#0f141b);color:#fff}
+.td.hero{flex-direction:row;align-items:center;gap:16px}.hz{display:flex;flex-direction:column;gap:2px}.hs{font-size:.78rem;color:#8f99a6}
+.ring{width:68px;height:68px;border-radius:50%;background:conic-gradient(#3ddc84 calc(var(--p)*1%),#2a323e 0);display:grid;place-items:center;flex:none}
+.ring::after{content:attr(data-t);width:54px;height:54px;border-radius:50%;background:#141a22;display:grid;place-items:center;font-weight:800;font-size:.88rem;color:#fff}
+.lane-h{border-bottom:0;margin-bottom:12px}.lane-h b{color:var(--ink)}.lane-h .dots i{border-radius:50%;width:8px;height:8px}
+.board{gap:14px}
+.mc{border:1px solid transparent;border-radius:14px;box-shadow:var(--sh);position:relative;border-left:1px solid transparent}
+.mc::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--c)}
+.pill{border:0;background:color-mix(in srgb,var(--c) 12%,#fff)}
+.stats.old,.rate.old{display:none}
+.prog{display:flex;flex-direction:column;gap:5px;margin:2px 0}
+.prog .row{display:flex;justify-content:space-between;font-size:.78rem;color:var(--mut)}.prog .row b{color:var(--ink);font-size:.84rem}
+.prog .t{height:7px;border-radius:4px;background:var(--line2);overflow:hidden}.prog .t i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#2c3542,#4b5666)}
+.met{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line2);padding-top:9px;margin-top:2px}
+.met div{display:flex;flex-direction:column;gap:2px}.met div+div{padding-left:12px;border-left:1px solid var(--line2)}
+.met span{font-size:.72rem;color:var(--mut);font-weight:600}.met b{font-size:1.05rem;font-weight:800}
+.met .bad b,.met b.red{color:#c62828}.met b.okc{color:#11803b}.met small{font-size:.7rem;font-weight:700;margin-left:3px}.met small.up{color:#b45309}.met small.dn{color:#11803b}
+.mc-f{border-top:0}
+.recin{border-radius:16px}.sg{border-radius:12px}
 </style>
 </head>
 <body>
@@ -675,7 +713,8 @@ function renderMachines(){
   setMes(); sideCounts();
   const run = M.filter(m=>m.status==='RUN').length, prod = M.reduce((a,m)=>a+m.prod,0), ng = M.reduce((a,m)=>a+m.ng,0);
   const today = new Date().setHours(0,0,0,0), tr = R.filter(r=>r._at>=today);
-  $('today').innerHTML = `<div class="td navy"><span class="l">${L('지금 가동')}</span><span class="v">${run}<small>/ ${NOS.length}${L('대')}</small></span><span class="meter"><i style="width:${run/NOS.length*100}%"></i></span></div>
+  const rp = NOS.length ? Math.round(run/NOS.length*100) : 0, nst = M.filter(m=>m.status!=='RUN'&&m.status!=='NONE').length;
+  $('today').innerHTML = `<div class="td navy hero"><span class="ring" style="--p:${rp}" data-t="${rp}%"></span><span class="hz"><span class="l">${L('지금 가동')}</span><span class="v">${run}<small>/ ${NOS.length}${L('대')}</small></span><span class="hs">${L('비가동')} ${nst}</span></span></div>
     <div class="td"><span class="l">${L('오늘 양품')}</span><span class="v">${mesAt?prod.toLocaleString():'-'}<small>EA</small></span></div>
     ${ngTile(L('불량률'), mesAt&&(prod+ng) ? ng/(prod+ng)*100 : null)}
     ${weekNgCard()}
@@ -704,8 +743,10 @@ function card(m){
       <div class="pntop"><div class="pnl"><div class="pn" title="${esc(prod)}">${esc(prod||L('제품 정보 없음'))}</div>${isCoating(m)?`<div class="padchk">${L('코팅품 · 흡착패드 확인')}</div>${(()=>{ const r=lastMaintMold(mold,'pad'); if(!r) return ''; const dd=daysAgo(r._at), warn=CFG.padWarnDays&&dd>=CFG.padWarnDays; return `<div class="padwhen${warn?' warn':''}"><span>${L('흡착패드 교체')}</span><b>${fmt(r._at)}</b><em>${dd}${lang==='vi'?' '+L('일 전'):'일 전'}${warn?' · '+L('초과'):''}</em></div>`; })()}`:''}</div>${m.item_code&&PH.get(m.item_code)?`<button type="button" class="pphoto" data-ph="${esc(m.item_code)}" title="제품 사진 크게 보기"><img loading="lazy" src="${PH.get(m.item_code)}" alt="제품 사진"></button>`:''}</div>
       ${m.status!=='RUN'&&m.alarm?`<div class="alert" style="background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c)">${esc(m.alarm)}${m.since?' · '+fmt(new Date(m.since))+(lang==='vi'?'':'부터'):''}</div>`:''}
       ${isBad(m)?`<div class="alert">${L('불량 높음 · 실불량')} ${rate.toFixed(1)}%</div>`:''}
-      <div class="stats"><div><span>${L('지시')}</span><b>${d(m.target.toLocaleString())}</b></div><div><span>${L('양품')}</span><b>${d(m.prod.toLocaleString())}</b></div><div class="${ngEff(m)?'bad':''}" title="초기허용불량 ${INIT_NG}개까지는 불량률에서 제외"><span>${L('불량')}${m.ng&&has?`<small style="font-weight:600;opacity:.7"> (${L('초기')} ${Math.min(m.ng,INIT_NG)})</small>`:''}</span><b>${d(m.ng.toLocaleString())}</b></div><div><span>C/T</span><b>${has&&m.ct?m.ct+'s':'-'}${ctd!==null?` <span class="tag ${ctd>5?'':'g'}">${ctd>0?'+':''}${ctd}%</span>`:''}</b></div></div>
-      <div class="rate"><span>${L('불량률')}</span><span class="bar2"><i class="${isBad(m)?'hi':''}" style="width:${has?Math.min(100,rate*10):0}%"></i></span><b class="${isBad(m)?'red':''}" style="${isBad(m)?'color:var(--bad)':''}">${d(rate.toFixed(2)+'%')}</b>${(()=>{const g=rateGrade(rate,has&&(m.prod+m.ng)>=20);return g?`<span class="rgrade ${g.cls}">${g.label}</span>`:''})()}</div>
+      <div class="prog"><div class="row"><span>${L('달성')} <b>${d(m.prod.toLocaleString())}</b> / ${d(m.target.toLocaleString())}</span><b>${has&&m.target?eff+'%':'-'}</b></div><div class="t"><i style="width:${has?Math.min(100,eff):0}%"></i></div></div>
+      <div class="met"><div class="${ngEff(m)?'bad':''}"><span>${L('불량')}${m.ng&&has?` (${L('초기')} ${Math.min(m.ng,INIT_NG)})`:''}</span><b>${d(m.ng.toLocaleString())}</b></div><div><span>${L('불량률')}</span><b class="${isBad(m)?'red':'okc'}">${d(rate.toFixed(2)+'%')}</b></div><div><span>C/T</span><b>${has&&m.ct?m.ct+'s':'-'}${ctd!==null&&has&&m.ct?`<small class="${ctd>5?'up':'dn'}">${ctd>0?'+':''}${ctd}%</small>`:''}</b></div></div>
+      <div class="stats old"><div><span>${L('지시')}</span><b>${d(m.target.toLocaleString())}</b></div><div><span>${L('양품')}</span><b>${d(m.prod.toLocaleString())}</b></div><div class="${ngEff(m)?'bad':''}" title="초기허용불량 ${INIT_NG}개까지는 불량률에서 제외"><span>${L('불량')}${m.ng&&has?`<small style="font-weight:600;opacity:.7"> (${L('초기')} ${Math.min(m.ng,INIT_NG)})</small>`:''}</span><b>${d(m.ng.toLocaleString())}</b></div><div><span>C/T</span><b>${has&&m.ct?m.ct+'s':'-'}${ctd!==null?` <span class="tag ${ctd>5?'':'g'}">${ctd>0?'+':''}${ctd}%</span>`:''}</b></div></div>
+      <div class="rate old"><span>${L('불량률')}</span><span class="bar2"><i class="${isBad(m)?'hi':''}" style="width:${has?Math.min(100,rate*10):0}%"></i></span><b class="${isBad(m)?'red':''}" style="${isBad(m)?'color:var(--bad)':''}">${d(rate.toFixed(2)+'%')}</b>${(()=>{const g=rateGrade(rate,has&&(m.prod+m.ng)>=20);return g?`<span class="rgrade ${g.cls}">${g.label}</span>`:''})()}</div>
       ${(()=>{ if (m.status!=='RUN'||!mold) return ''; const r=lastMaintMold(mold,'clean'); if(!r) return ''; const dd=daysAgo(r._at), warn=CFG.cleanWarnDays&&dd>=CFG.cleanWarnDays;
         return `<div class="cleanchip${warn?' warn':''}"><span>${L('금형 세척')}</span><b>${fmt(r._at)}</b><em>${dd}${lang==='vi'?' '+L('일 전'):'일 전'}${warn?' · '+L('초과'):''}</em></div>`; })()}
       <div class="kv"><span>C/T ${lang==='vi'?'chuẩn · thực':'기준 · 실'}</span><b>${has&&m.stdCt?m.stdCt+'s':'-'} · ${has&&m.ct?m.ct+'s':'-'} ${ctd!==null?`<span class="tag ${ctd>5?'':'g'}">${ctd>0?'+':''}${ctd}%</span>`:''}</b></div>
