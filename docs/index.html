@@ -836,7 +836,7 @@ function openCmp(mold){ const ps = cmpPick(mold); if (ps.length<2) return; close
     <div class="rd-top"><span class="rd-ti"><b>${esc(mold)}</b>${A.r.product?' · '+esc(A.r.product):''} · 좋은 조건 2개 비교</span><span class="rd-chg">${nd?`다른 항목 ${nd}개 (노란색)`:'두 조건 같음'}</span></div>
     <div class="cmph">${hd(A,'A')}${hd(B,'B')}</div>
     <table class="cmpt"><thead><tr><th>항목</th><th>A</th><th>B</th></tr></thead><tbody>${rows||'<tr><td colspan="3">기록된 조건 없음</td></tr>'}</tbody></table></div>
-    <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn sm" data-open="${esc(A.r.id)}">A 상세</button><button type="button" class="btn sm" data-open="${esc(B.r.id)}">B 상세</button><button type="button" class="btn sm pri" data-saveimg style="margin-left:auto">이미지로 저장</button></div></div>`;
+    <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn sm" data-open="${esc(A.r.id)}">A 상세</button><button type="button" class="btn sm" data-open="${esc(B.r.id)}">B 상세</button><a class="btn sm" href="#list" data-gk="mold" data-gv="${esc(mold)}">이 금형 전체 기록 ${R.filter(r=>r.mold===mold).length}건</a><button type="button" class="btn sm pri" data-saveimg style="margin-left:auto">이미지로 저장</button></div></div>`;
   z.addEventListener('click', e=>{ if (e.target===z || e.target.closest('[data-recx]')) closeRec(); });
   document.body.append(z); }
 /* ---------- 조건 화면 → PNG 이미지 저장(외부 라이브러리 없이) ---------- */
@@ -870,7 +870,7 @@ function renderGroup(kind){
   const q = ($('gq').value||'').trim().toUpperCase(), qd = q.replace(/[^0-9]/g,'');
   $('gq').placeholder = kind==='engineers' ? '기사 이름 검색' : '금형번호·제품명 검색 (숫자만 쳐도 됨)';
   const ents = [...g.entries()].filter(([k,a])=>!q || String(k).toUpperCase().includes(q) || String(a.prod||'').toUpperCase().includes(q) || (key==='mold'&&qd&&mkey(k).includes(qd)));
-  $('grp').innerHTML = (ents.length?'':'<div class="empty">검색 결과 없음</div>') + ents.sort((a,b)=>b[1].last._at-a[1].last._at).map(([k,a])=>`<a href="#list" data-gk="${key}" data-gv="${esc(k)}"><b>${esc(k)}</b>${techGrade(k)} · ${a.n}건${a.bad?` · <span style="color:var(--bad)">이상 ${a.bad}</span>`:''}<span>${key==='mold'?esc(a.prod)+' · ':''}${[...a.machines].sort((x,y)=>x-y).slice(0,6).map(n=>n+'호기').join(', ')}</span><span>마지막 ${fmt(a.last._at)}</span>${key==='mold'&&a.n>=2?`<span class="cmpb" data-cmp="${esc(k)}">⇄ 좋은 조건 2개 비교</span>`:''}</a>`).join('');
+  $('grp').innerHTML = (ents.length?'':'<div class="empty">검색 결과 없음</div>') + ents.sort((a,b)=>b[1].last._at-a[1].last._at).map(([k,a])=>`<a href="#list" data-gk="${key}" data-gv="${esc(k)}"${key==='mold'&&a.n>=2?` data-cmp="${esc(k)}"`:''}><b>${esc(k)}</b>${techGrade(k)} · ${a.n}건${a.bad?` · <span style="color:var(--bad)">이상 ${a.bad}</span>`:''}<span>${key==='mold'?esc(a.prod)+' · ':''}${[...a.machines].sort((x,y)=>x-y).slice(0,6).map(n=>n+'호기').join(', ')}</span><span>마지막 ${fmt(a.last._at)}</span>${key==='mold'&&a.n>=2?`<span class="cmpb">⇄ 눌러서 좋은 조건 2개 비교</span>`:''}</a>`).join('');
 }
 
 /* ---------- 기록 등록 (일지식 단별 조건) ---------- */
