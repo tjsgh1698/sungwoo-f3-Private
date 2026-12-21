@@ -340,6 +340,12 @@ select,input,textarea{border-radius:10px;background:#fff}
 .side-foot{border:0;margin:8px 2px 0;padding:12px;border-radius:12px;background:#161c24;font-size:.74rem;line-height:1.5}
 .side-foot a{display:inline-block;margin-top:6px;color:#c9d0da;text-decoration:none;border:1px solid #2a323e;border-radius:8px;padding:4px 10px}.side-foot a:hover{border-color:#ef3a41;color:#fff}
 #side::-webkit-scrollbar{width:6px}#side::-webkit-scrollbar-thumb{background:#262d38;border-radius:3px}
+
+.feed{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:12px 16px;margin-bottom:16px}
+.feed-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}.feed-h b{font-size:.95rem}.feed-h span{font-size:.72rem;font-weight:800;background:var(--pri-bg);color:var(--pri);border-radius:999px;padding:1px 8px}
+.feed-l{max-height:190px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));column-gap:24px}
+.feed-l div{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line2);font-size:.86rem}
+.feed-l i{width:8px;height:8px;border-radius:50%;flex:none}.feed-l span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.feed-l small{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -373,6 +379,7 @@ select,input,textarea{border-radius:10px;background:#fff}
     <section id="v-machines">
       <div class="ph"><div class="ph-t"><h1 data-t="사출기별 현황">사출기별 현황</h1><p data-t="MES 작업(지시·양품·불량·효율)과 마지막 조건 기록을 호기별로 봅니다.">MES 작업(지시·양품·불량·효율)과 마지막 조건 기록을 호기별로 봅니다.</p></div><a class="btn pri" href="#new" data-t="+ 기록 등록">+ 기록 등록</a></div>
       <div class="today" id="today"></div>
+      <div class="feed" id="feed"></div>
       <div class="bar"><span id="mchips" class="chips"></span><span class="grow"></span><span class="stamp"><span data-t="MES 자료 시각">MES 자료 시각</span> <b id="mesAt2">-</b></span></div>
       <div class="dormant-row"><span class="dormant-label">휴동설비</span><span id="dormant-nos"></span></div>
       <div class="bar"><input class="search" id="mq" placeholder="호기, 금형, 제품 검색 · Tìm máy, khuôn, sản phẩm"><span class="vmode" id="vmode"></span><button class="btn" id="refresh" data-t="새로고침">새로고침</button></div>
@@ -727,6 +734,19 @@ function ngTile(label, r){   // 불량률 칸 색 강조: 2% 미만 초록 · 3%
   const c = r==null ? null : r < 2 ? ['#e6f6ec','#13824a','#9fd8b5','양호'] : r < 3 ? ['#fff4d6','#a86a00','#f0d28a','주의'] : ['#fdeaea','#c62828','#f3b4b4','높음'];
   return `<div class="td" style="${c?`background:${c[0]};box-shadow:inset 0 0 0 2px ${c[2]};border-radius:8px`:''}"><span class="l" style="${c?`color:${c[1]};font-weight:800`:''}">${label}${c?` · ${L(c[3])}`:''}</span><span class="v" style="${c?`color:${c[1]};font-size:1.9rem`:''}">${r!=null?r.toFixed(2):'-'}<small>%</small></span></div>`;
 }
+/* ---------- 실시간 알림 (12/21) ---------- */
+function feedHtml(){
+  const ev = [], now = Date.now(), today = new Date().setHours(0,0,0,0);
+  M.forEach(m=>{ if (DORMANT.has(m.no)) return;
+    if (m.status==='RUN' && isBad(m)) ev.push({t:mesAt?+mesAt:now, c:'var(--bad)', s:`<b>${m.no}호기</b> 불량률 ${ngRate(m).toFixed(1)}% · ${esc(m.part||'')}`, k:'bad'});
+    if (m.status!=='RUN' && m.status!=='NONE'){ const st = ST[m.status]||ST.STOP; ev.push({t:m.since||now, c:`var(${st[2]})`, s:`<b>${m.no}호기</b> ${S(st)}${m.alarm&&m.alarm!==S(st)?' · '+esc(m.alarm):''}`}); }
+    if (m.status==='RUN' && m.mold){ const r = lastMaintMold(m.mold,'pad'); if (isCoating(m) && r && CFG.padWarnDays && daysAgo(r._at)>=CFG.padWarnDays) ev.push({t:today, c:'var(--bad)', s:`<b>${m.no}호기</b> 흡착패드 교체 ${daysAgo(r._at)}일 지남`, day:1});
+      const c = lastMaintMold(m.mold,'clean'); if (c && CFG.cleanWarnDays && daysAgo(c._at)>=CFG.cleanWarnDays) ev.push({t:today, c:'var(--unk)', s:`<b>${m.no}호기</b> 금형 세척 ${daysAgo(c._at)}일 지남`, day:1}); } });
+  R.filter(r=>r._at>=today).forEach(r=>ev.push({t:+r._at, c:'var(--ok)', s:`<b>${r.machine}호기</b> 조건 기록 등록 · ${esc(r.technician||'')}${r.status==='이상'?' · <span style="color:var(--bad)">이상</span>':''}`}));
+  ev.sort((a,b)=>b.t-a.t);
+  const tm = e => e.day ? L('오늘') : `${pad(new Date(e.t).getHours())}:${pad(new Date(e.t).getMinutes())}`;
+  return `<div class="feed-h"><b>${L('실시간 알림')}</b><span>${ev.length}${L('건')}</span></div>` + (ev.length ? `<div class="feed-l">${ev.slice(0,30).map(e=>`<div><i style="background:${e.c};box-shadow:0 0 6px ${e.c}"></i><span>${e.s}</span><small>${tm(e)}</small></div>`).join('')}</div>` : `<div class="feed-l"><div><span style="color:var(--mut)">${L('지금 확인할 알림이 없어요')}</span></div></div>`);
+}
 function renderMachines(){
   setMes(); sideCounts();
   const run = M.filter(m=>m.status==='RUN').length, prod = M.reduce((a,m)=>a+m.prod,0), ng = M.reduce((a,m)=>a+m.ng,0);
@@ -738,6 +758,7 @@ function renderMachines(){
     ${weekNgCard()}
     <div class="td"><span class="l">${L('오늘 조건 기록')}</span><span class="v">${tr.length}<small>${L('건')}</small></span></div>
     <div class="td"><span class="l">${L('미확인 · 이상')}</span><span class="v">${R.filter(r=>r.status==='미확인').length}<small>· <b style="color:var(--bad)">${R.filter(r=>r.status==='이상').length}</b></small></span></div>`;
+  $('feed').innerHTML = feedHtml();
   $('mchips').innerHTML = FILTERS.map(([k,t])=>`<button class="gchip ${CHIPC[k]||''}${mf===k?' on':''}" data-mf="${k}">${L(t)} ${M.filter(test[k]).length}${k==='all'?L('대'):''}</button>`).join('');
   $('dormant-nos').textContent = [...DORMANT].map(n=>`${n}호기`).join(' · ');
   $('cards').classList.toggle('lean', lean);
