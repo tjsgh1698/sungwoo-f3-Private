@@ -183,7 +183,9 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 .sels{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
 .gq{width:100%;max-width:420px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:1rem}
 .grp .cmpb{display:inline-block;margin-top:6px;padding:3px 10px;border:1px solid #bcd3f5;border-radius:999px;color:var(--pri);font-size:.8rem;font-weight:700;background:#f3f8ff}
-.recin.cmpw{max-width:860px}
+.recin.cmpw{max-width:1280px}
+.cmp2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.cmp2>div{border:2px solid #cfdcf0;border-radius:10px;padding:8px;min-width:0}.cmp2 .sheet{grid-template-columns:1fr}.cmp2 .rd-meta .btn,.cmp2 .rd-meta button{display:none}.cmp2 .ab{font-weight:900;color:#fff;background:#1f3a66;border-radius:6px;padding:2px 8px;margin-right:6px}
+@media(max-width:800px){.cmp2{grid-template-columns:1fr}}
 .cmpt{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
 .cmpt th,.cmpt td{border:1px solid var(--line);padding:6px 8px;text-align:center}
 .cmpt th{background:#f4f6fa}.cmpt td.k{text-align:left;font-weight:700;background:#fafbfd}.cmpt tr.df td.v{background:#fff4d6;font-weight:800}
@@ -827,7 +829,7 @@ function openCmp(mold){ const ps = cmpPick(mold); if (ps.length<2) return; close
   const rows = GROUPS.concat([['기타',KINDS.map(k=>k[0]).filter(k=>!GROUPS.some(g=>g[1].includes(k))).concat(allK.filter(k=>!KN[k]))]]).map(([t,ks])=>{
     const body = ks.flatMap(k=>{ const kd = KINDS.find(x=>x[0]===k); const ex = [...ma.keys(),...mb.keys()].filter(id=>id.split('|')[0]===k).map(id=>id.slice(id.indexOf('|')+1)); const stages = [...new Set((kd?kd[4]:[]).concat(ex))];
       return stages.map(st=>{ const id=k+'|'+st, a=ma.get(id), b=mb.get(id); if (a==null&&b==null) return '';
-        const df = String(a??'')!==String(b??''); if (df) nd++;
+        const df = String(a??'')!==String(b??''); if (df) nd++; else return '';
         return `<tr class="${df?'df':''}"><td class="k">${esc(kname(k))}${st?' '+esc(st):''}${kd&&kd[3]?` <small>${esc(kd[3])}</small>`:''}</td><td class="v">${a==null?'-':esc(a)}</td><td class="v">${b==null?'-':esc(b)}</td></tr>`; }); }).join('');
     return body ? `<tr class="gh"><td colspan="3">${esc(t)}</td></tr>${body}` : ''; }).join('');
   const hd = (x,n)=>`<div><span class="tag">${n}</span><b>${x.r.machine}호기 · ${fmt(x.r._at)}</b>${esc(x.r.technician||'-')} · 작성률 ${x.fr}%${x.cs?` · 양품률 ${x.cs.yield.toFixed(1)}% (생산 ${x.cs.vol.toLocaleString()})`:' · 실적 없음'}${stdId(mold)===x.r.id?' · <b style="display:inline;color:#1b7a46">🏅 표준</b>':''}</div>`;
@@ -835,8 +837,10 @@ function openCmp(mold){ const ps = cmpPick(mold); if (ps.length<2) return; close
   z.innerHTML = `<div class="recin cmpw"><button type="button" class="recx" data-recx title="닫기">✕</button><div class="capt">
     <div class="rd-top"><span class="rd-ti"><b>${esc(mold)}</b>${A.r.product?' · '+esc(A.r.product):''} · 좋은 조건 2개 비교</span><span class="rd-chg">${nd?`다른 항목 ${nd}개 (노란색)`:'두 조건 같음'}</span></div>
     <div class="cmph">${hd(A,'A')}${hd(B,'B')}</div>
-    <table class="cmpt"><thead><tr><th>항목</th><th>A</th><th>B</th></tr></thead><tbody>${rows||'<tr><td colspan="3">기록된 조건 없음</td></tr>'}</tbody></table></div>
-    <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn sm" data-open="${esc(A.r.id)}">A 상세</button><button type="button" class="btn sm" data-open="${esc(B.r.id)}">B 상세</button><a class="btn sm" href="#list" data-gk="mold" data-gv="${esc(mold)}">이 금형 전체 기록 ${R.filter(r=>r.mold===mold).length}건</a><button type="button" class="btn sm pri" data-saveimg style="margin-left:auto">이미지로 저장</button></div></div>`;
+    <div class="cmp2"><div><span class="ab">A</span>${detail(A.r)}</div><div><span class="ab">B</span>${detail(B.r)}</div></div>
+    <div class="sgh" style="font-weight:800;margin:4px 0 6px">A·B 서로 다른 항목만</div>
+    <table class="cmpt"><thead><tr><th>항목</th><th>A</th><th>B</th></tr></thead><tbody>${rows||'<tr><td colspan="3">두 조건이 같아요</td></tr>'}</tbody></table></div>
+    <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><a class="btn sm" href="#list" data-gk="mold" data-gv="${esc(mold)}">이 금형 전체 기록 ${R.filter(r=>r.mold===mold).length}건</a><button type="button" class="btn sm pri" data-saveimg style="margin-left:auto">이미지로 저장</button></div></div>`;
   z.addEventListener('click', e=>{ if (e.target===z || e.target.closest('[data-recx]')) closeRec(); });
   document.body.append(z); }
 /* ---------- 조건 화면 → PNG 이미지 저장(외부 라이브러리 없이) ---------- */
