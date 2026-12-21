@@ -181,6 +181,14 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 .board .empty{grid-column:1/-1}
 .lh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0}.lh select{width:auto}
 .sels{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.gq{width:100%;max-width:420px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:1rem}
+.grp .cmpb{display:inline-block;margin-top:6px;padding:3px 10px;border:1px solid #bcd3f5;border-radius:999px;color:var(--pri);font-size:.8rem;font-weight:700;background:#f3f8ff}
+.recin.cmpw{max-width:860px}
+.cmpt{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+.cmpt th,.cmpt td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+.cmpt th{background:#f4f6fa}.cmpt td.k{text-align:left;font-weight:700;background:#fafbfd}.cmpt tr.df td.v{background:#fff4d6;font-weight:800}
+.cmpt tr.gh td{background:#1f3a66;color:#fff;font-weight:800;text-align:left}
+.cmph{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}.cmph div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.86rem}.cmph b{display:block;font-size:1rem}
 .grp{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .grp a{display:block;border:1px solid var(--line);border-radius:4px;padding:10px 12px;color:var(--ink);text-decoration:none;background:#fff}
 .grp a:hover{border-color:var(--pri)}.grp b{font-size:1.02rem}.grp span{display:block;color:var(--mut);font-size:.82rem}
@@ -194,6 +202,7 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 .pgrid{border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .prow{display:grid;grid-template-columns:150px minmax(0,1fr);border-top:1px solid var(--line)}.prow:first-child{border-top:0}
 .prow .pk{background:var(--head);padding:8px 10px;font-weight:700;font-size:.88rem}.prow .pk span{display:block;font-weight:400;font-size:.75rem;color:var(--mut)}
+.addstg{display:block;margin-top:6px;padding:2px 8px;border:1px dashed #9db8e0;border-radius:6px;background:#fff;color:var(--pri);font-size:.74rem;font-weight:700;cursor:pointer}
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;padding:8px}
 .stg div{display:grid;grid-template-columns:34px 1fr 1fr;gap:4px;align-items:center;font-size:.8rem;color:var(--mut)}
 .stg input{min-height:34px;padding:4px 6px}
@@ -327,6 +336,7 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 
     <section id="v-group" hidden>
       <div class="ph"><div class="ph-t"><h1 id="gtitle"></h1><p id="gdesc"></p></div></div>
+      <input id="gq" class="gq" type="search" placeholder="금형번호·제품명 검색" autocomplete="off">
       <div class="grp" id="grp"></div>
     </section>
 
@@ -782,7 +792,7 @@ function detail(x){
   const chCount = [...by.values()].filter(ps=>ps.some(chgd)).length;
   const used = new Set();
   const sect = (title, keys)=>{ const rows = keys.filter(k=>by.has(k)).map(k=>{ used.add(k); const ps = by.get(k), u = unit(k), multi = ps.length>1 || ps.some(p=>p.stage), hit = ps.some(chgd);
-      return `<div class="srow${hit?' hit':''}"><span class="srk">${esc(KN[k]||k)}${u?` <small>${esc(u)}</small>`:''}</span><span class="srv">${ps.map(p=>cell(p,multi)).join('')}</span></div>`; }).join('');
+      return `<div class="srow${hit?' hit':''}"><span class="srk">${esc(kname(k))}${u?` <small>${esc(u)}</small>`:''}</span><span class="srv">${ps.map(p=>cell(p,multi)).join('')}</span></div>`; }).join('');
     return rows ? `<div class="sg"><div class="sgh">${esc(title)}</div>${rows}</div>` : ''; };
   let sheet = GROUPS.map(([t,ks])=>sect(t,ks)).join('');
   const extra = [...by.keys()].filter(k=>!used.has(k)); if (extra.length) sheet += sect('기타', extra);
@@ -797,11 +807,46 @@ function detail(x){
 function openRec(id){ const x = R.find(r=>r.id===id); if (!x) return;
   closeRec();
   const z = document.createElement('div'); z.className = 'recm';
-  z.innerHTML = `<div class="recin"><button type="button" class="recx" data-recx title="닫기">✕</button>${detail(x)}</div>`;
+  z.innerHTML = `<div class="recin"><button type="button" class="recx" data-recx title="닫기">✕</button><div class="capt">${detail(x)}</div><div style="display:flex;margin-top:8px"><button type="button" class="btn sm pri" data-saveimg style="margin-left:auto">이미지로 저장</button></div></div>`;
   z.addEventListener('click', e=>{ if (e.target===z || e.target.closest('[data-recx]') || e.target.closest('[data-copy]')) closeRec(); });
   document.body.append(z);
 }
 function closeRec(){ document.querySelectorAll('.recm').forEach(z=>z.remove()); }
+/* ---------- 동일 금형: 좋은 조건 2개 비교 ---------- */
+const CORE14 = ['speed','injectionPressure','injectionPosition','transfer','holding','holdingTime','metering','meteringSpeed','backPressure','cylinderTemperature','runner','water','hydraulicOilTemperature','coolingTime'];
+const pval = p => (p.after!==''&&p.after!=null) ? p.after : p.before;   // 그 기록의 실제 조건(후가 있으면 후, 없으면 전)
+const fillRate = r => Math.round(CORE14.filter(k=>(r.parameters||[]).some(p=>p.kind===k&&hasVal(p))).length/CORE14.length*100);
+function cmpPick(mold){   // 순위: 실적 양품률(생산 100개↑) → 작성률 → 최신
+  return R.filter(r=>r.mold===mold).map(r=>{ const cs=condStat(r); return { r, cs:cs&&cs.vol>=100?cs:null, fr:fillRate(r) }; })
+    .sort((a,b)=> (b.cs?1:0)-(a.cs?1:0) || (b.cs&&a.cs ? b.cs.yield-a.cs.yield : 0) || b.fr-a.fr || b.r._at-a.r._at).slice(0,2); }
+function openCmp(mold){ const ps = cmpPick(mold); if (ps.length<2) return; closeRec();
+  const [A,B] = ps, mp = r=>{ const m=new Map(); (r.parameters||[]).forEach(p=>{ if (hasVal(p)) m.set(p.kind+'|'+(p.stage||''), pval(p)); }); return m; };
+  const ma = mp(A.r), mb = mp(B.r); let nd = 0;
+  const allK = [...new Set([...ma.keys(),...mb.keys()].map(id=>id.split('|')[0]))];
+  const rows = GROUPS.concat([['기타',KINDS.map(k=>k[0]).filter(k=>!GROUPS.some(g=>g[1].includes(k))).concat(allK.filter(k=>!KN[k]))]]).map(([t,ks])=>{
+    const body = ks.flatMap(k=>{ const kd = KINDS.find(x=>x[0]===k); const ex = [...ma.keys(),...mb.keys()].filter(id=>id.split('|')[0]===k).map(id=>id.slice(id.indexOf('|')+1)); const stages = [...new Set((kd?kd[4]:[]).concat(ex))];
+      return stages.map(st=>{ const id=k+'|'+st, a=ma.get(id), b=mb.get(id); if (a==null&&b==null) return '';
+        const df = String(a??'')!==String(b??''); if (df) nd++;
+        return `<tr class="${df?'df':''}"><td class="k">${esc(kname(k))}${st?' '+esc(st):''}${kd&&kd[3]?` <small>${esc(kd[3])}</small>`:''}</td><td class="v">${a==null?'-':esc(a)}</td><td class="v">${b==null?'-':esc(b)}</td></tr>`; }); }).join('');
+    return body ? `<tr class="gh"><td colspan="3">${esc(t)}</td></tr>${body}` : ''; }).join('');
+  const hd = (x,n)=>`<div><span class="tag">${n}</span><b>${x.r.machine}호기 · ${fmt(x.r._at)}</b>${esc(x.r.technician||'-')} · 작성률 ${x.fr}%${x.cs?` · 양품률 ${x.cs.yield.toFixed(1)}% (생산 ${x.cs.vol.toLocaleString()})`:' · 실적 없음'}${stdId(mold)===x.r.id?' · <b style="display:inline;color:#1b7a46">🏅 표준</b>':''}</div>`;
+  const z = document.createElement('div'); z.className = 'recm';
+  z.innerHTML = `<div class="recin cmpw"><button type="button" class="recx" data-recx title="닫기">✕</button><div class="capt">
+    <div class="rd-top"><span class="rd-ti"><b>${esc(mold)}</b>${A.r.product?' · '+esc(A.r.product):''} · 좋은 조건 2개 비교</span><span class="rd-chg">${nd?`다른 항목 ${nd}개 (노란색)`:'두 조건 같음'}</span></div>
+    <div class="cmph">${hd(A,'A')}${hd(B,'B')}</div>
+    <table class="cmpt"><thead><tr><th>항목</th><th>A</th><th>B</th></tr></thead><tbody>${rows||'<tr><td colspan="3">기록된 조건 없음</td></tr>'}</tbody></table></div>
+    <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn sm" data-open="${esc(A.r.id)}">A 상세</button><button type="button" class="btn sm" data-open="${esc(B.r.id)}">B 상세</button><button type="button" class="btn sm pri" data-saveimg style="margin-left:auto">이미지로 저장</button></div></div>`;
+  z.addEventListener('click', e=>{ if (e.target===z || e.target.closest('[data-recx]')) closeRec(); });
+  document.body.append(z); }
+/* ---------- 조건 화면 → PNG 이미지 저장(외부 라이브러리 없이) ---------- */
+async function saveImg(el, name){
+  const w = el.scrollWidth, h = el.scrollHeight, css = [...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+  const html = `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;background:#fff;padding:0;font-family:${getComputedStyle(document.body).fontFamily}"><style>${css}</style>${el.outerHTML}</div>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(new DOMParser().parseFromString(html,'text/html').body.firstChild)}</foreignObject></svg>`;
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  try { await img.decode(); } catch { alert('이미지 만들기 실패. 화면 캡처를 써 주세요.'); return; }
+  const c = document.createElement('canvas'), k = 2; c.width = w*k; c.height = h*k; const g = c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.scale(k,k); g.drawImage(img,0,0);
+  c.toBlob(b=>{ const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (name||'조건')+'.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 5000); }, 'image/png'); }
 function openPhoto(code){ const src = PH.get(code); if (!src) return; closeRec();
   const z = document.createElement('div'); z.className = 'recm';
   z.innerHTML = `<div class="recin phm"><button type="button" class="recx" data-recx title="닫기">✕</button><img src="${src}" alt="제품 사진"></div>`;
@@ -821,7 +866,10 @@ function renderGroup(kind){
     let tp=0,tb=0; stats.forEach(cs=>{tp+=cs.prod;tb+=cs.bad;});
     const ng=(tp+tb)>0?tb/(tp+tb)*100:0; const g=tgrd4(ng);
     return `<span class="rgrade ${g.cls}" style="margin-left:6px">${g.label} ${ng.toFixed(1)}%</span>`; };
-  $('grp').innerHTML = [...g.entries()].sort((a,b)=>b[1].last._at-a[1].last._at).map(([k,a])=>`<a href="#list" data-gk="${key}" data-gv="${esc(k)}"><b>${esc(k)}</b>${techGrade(k)} · ${a.n}건${a.bad?` · <span style="color:var(--bad)">이상 ${a.bad}</span>`:''}<span>${key==='mold'?esc(a.prod)+' · ':''}${[...a.machines].sort((x,y)=>x-y).slice(0,6).map(n=>n+'호기').join(', ')}</span><span>마지막 ${fmt(a.last._at)}</span></a>`).join('');
+  const q = ($('gq').value||'').trim().toUpperCase(), qd = q.replace(/[^0-9]/g,'');
+  $('gq').placeholder = kind==='engineers' ? '기사 이름 검색' : '금형번호·제품명 검색 (숫자만 쳐도 됨)';
+  const ents = [...g.entries()].filter(([k,a])=>!q || String(k).toUpperCase().includes(q) || String(a.prod||'').toUpperCase().includes(q) || (key==='mold'&&qd&&mkey(k).includes(qd)));
+  $('grp').innerHTML = (ents.length?'':'<div class="empty">검색 결과 없음</div>') + ents.sort((a,b)=>b[1].last._at-a[1].last._at).map(([k,a])=>`<a href="#list" data-gk="${key}" data-gv="${esc(k)}"><b>${esc(k)}</b>${techGrade(k)} · ${a.n}건${a.bad?` · <span style="color:var(--bad)">이상 ${a.bad}</span>`:''}<span>${key==='mold'?esc(a.prod)+' · ':''}${[...a.machines].sort((x,y)=>x-y).slice(0,6).map(n=>n+'호기').join(', ')}</span><span>마지막 ${fmt(a.last._at)}</span>${key==='mold'&&a.n>=2?`<span class="cmpb" data-cmp="${esc(k)}">⇄ 좋은 조건 2개 비교</span>`:''}</a>`).join('');
 }
 
 /* ---------- 기록 등록 (일지식 단별 조건) ---------- */
@@ -833,9 +881,14 @@ async function delRec(id){ if (!auth) return; const r = R.find(x=>x.id===id); if
   try { await sb(`logbook?id=eq.${encodeURIComponent(id)}`, { method:'DELETE', headers:{ Prefer:'return=minimal' } });
     R = R.filter(x=>x.id!==id); await cacheLog(); buildYields(); closeRec(); route(); }
   catch { alert(lang==='vi'?'Xóa thất bại. Kiểm tra mạng.':'삭제 실패. 인터넷 확인 후 다시.'); } }
+const kname = k => KN[k] || String(k).replace(/^x:/,'');   // 사용자가 추가한 항목은 'x:이름'
+const stgCell = (k,s,u,v) => `<div>${esc(s||'값')}<input data-k="${esc(k)}" data-s="${esc(s)}" data-u="${esc(u)}" class="pb" inputmode="decimal" placeholder="전" value="${esc(v||'')}"><input data-k="${esc(k)}" data-s="${esc(s)}" class="pa" inputmode="decimal" placeholder="후"></div>`;
 function pgrid(vals = {}){
-  $('pgrid').innerHTML = KINDS.map(([k,n,vn,u,st])=>`<div class="prow"><div class="pk">${n}${u?` (${u})`:''}<span>${vn}</span></div><div class="stg">${st.map(s=>{ const v = vals[k+'|'+s]||'';
-    return `<div>${s||'값'}<input data-k="${k}" data-s="${s}" data-u="${u}" class="pb" inputmode="decimal" placeholder="전" value="${esc(v)}"><input data-k="${k}" data-s="${s}" class="pa" inputmode="decimal" placeholder="후"></div>`; }).join('')}</div></div>`).join('');
+  const seen = {}; Object.keys(vals).forEach(id=>{ const i=id.indexOf('|'), k=id.slice(0,i), s=id.slice(i+1); (seen[k]=seen[k]||[]).push(s); });
+  const rows = KINDS.map(([k,n,vn,u,st])=>[k,n,vn,u,st.concat((seen[k]||[]).filter(s=>!st.includes(s)))])
+    .concat(Object.keys(seen).filter(k=>!KN[k]).map(k=>[k,kname(k),'','',seen[k]]));
+  $('pgrid').innerHTML = rows.map(([k,n,vn,u,st])=>`<div class="prow"><div class="pk">${esc(n)}${u?` (${esc(u)})`:''}<span>${esc(vn)}</span><button type="button" class="addstg" data-addstg="${esc(k)}" data-u="${esc(u)}">+ 단 추가</button></div><div class="stg">${st.map(s=>stgCell(k,s,u,vals[k+'|'+s])).join('')}</div></div>`).join('')
+    + `<div class="prow"><div class="pk">조건 추가<span>Thêm mục</span></div><div class="stg" style="display:block"><button type="button" class="btn sm" data-additem>+ 새 항목 추가 (어떤 조건이든)</button></div></div>`;
 }
 function mesInfo(){
   const m = M.find(x=>x.no==$('fno').value);
@@ -1244,6 +1297,7 @@ function route(){
   if (v==='lens') renderLens();
   if (v==='maint') initMaint();
 }
+$('gq').addEventListener('input', ()=>{ const v = location.hash.slice(1); if (v==='engineers'||v==='molds') renderGroup(v); });
 addEventListener('hashchange', ()=>{ closeRec(); route(); scrollTo(0,0); });
 addEventListener('keydown', e=>{ if (e.key==='Escape') closeRec(); });
 document.addEventListener('click', e=>{
@@ -1252,6 +1306,14 @@ document.addEventListener('click', e=>{
   const vm = e.target.closest('[data-vm]'); if (vm){ lean = vm.dataset.vm==='1'; try{ localStorage.setItem('f3lean', lean?'1':'0'); }catch(e){} renderMachines(); return; }
   const led = e.target.closest('[data-ledit]'); if (led){ e.stopPropagation(); editLens(led.dataset.ledit); return; }
   const ldl = e.target.closest('[data-ldel]'); if (ldl){ e.stopPropagation(); delLens(ldl.dataset.ldel); return; }
+  const ast = e.target.closest('[data-addstg]'); if (ast){ const k = ast.dataset.addstg, box = ast.closest('.prow').querySelector('.stg'); const n = box.querySelectorAll('.pb').length;
+    const nm = prompt('추가할 단 이름 (예: '+(n+1)+'단)', (n+1)+'단'); if (nm && nm.trim()){ if (box.querySelector(`.pb[data-s="${CSS.escape(nm.trim())}"]`)) return; box.insertAdjacentHTML('beforeend', stgCell(k, nm.trim(), ast.dataset.u||'', '')); } return; }
+  const adi = e.target.closest('[data-additem]'); if (adi){ const nm = prompt('추가할 조건 이름 (예: 감압, 형개속도, 금형온도)'); if (!nm || !nm.trim()) return;
+    const k = KINDS.find(x=>x[1]===nm.trim()) ? KINDS.find(x=>x[1]===nm.trim())[0] : 'x:'+nm.trim();
+    if ($('pgrid').querySelector(`[data-addstg="${CSS.escape(k)}"]`)){ alert('이미 있는 항목이에요. 그 줄의 "+ 단 추가"를 써 주세요.'); return; }
+    adi.closest('.prow').insertAdjacentHTML('beforebegin', `<div class="prow"><div class="pk">${esc(nm.trim())}<button type="button" class="addstg" data-addstg="${esc(k)}" data-u="">+ 단 추가</button></div><div class="stg">${stgCell(k,'1단','','')}</div></div>`); return; }
+  const cmp = e.target.closest('[data-cmp]'); if (cmp){ e.preventDefault(); e.stopPropagation(); openCmp(cmp.dataset.cmp); return; }
+  const svi = e.target.closest('[data-saveimg]'); if (svi){ e.stopPropagation(); const cap = svi.closest('.recin')?.querySelector('.capt'); if (cap) saveImg(cap, (cap.querySelector('.rd-ti')?.textContent||'조건').replace(/[\\/:*?"<>|·]+/g,' ').trim().slice(0,60)); return; }
   const edr = e.target.closest('[data-editrec]'); if (edr){ e.stopPropagation(); editRec(edr.dataset.editrec); return; }
   const dlr = e.target.closest('[data-delrec]'); if (dlr){ e.stopPropagation(); delRec(dlr.dataset.delrec); return; }
   const sst = e.target.closest('[data-setstd]'); if (sst){ e.stopPropagation(); setStd(sst.dataset.setstd); return; }
