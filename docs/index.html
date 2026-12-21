@@ -322,6 +322,24 @@ select,input,textarea{border-radius:10px;background:#fff}
 .met .bad b,.met b.red{color:#c62828}.met b.okc{color:#11803b}.met small{font-size:.7rem;font-weight:700;margin-left:3px}.met small.up{color:#b45309}.met small.dn{color:#11803b}
 .mc-f{border-top:0}
 .recin{border-radius:16px}.sg{border-radius:12px}
+
+/* ===== 왼쪽 메뉴 최신식 (12/21) ===== */
+#side{padding:6px 10px 10px;gap:2px}
+.side-title{border:0!important;text-align:left;padding:14px 12px 10px;font-size:1.08rem;letter-spacing:-.01em}
+.side-act{border:0;padding:6px 2px 12px}.side-act .btn{border-radius:12px;min-height:44px;font-weight:800}
+.nsec{border:0;padding:2px 0}
+.nsec-t{border-radius:10px;padding:9px 12px;font-size:.95rem;font-weight:700;transition:background .15s,color .15s}
+.nsec-t svg{width:18px;height:18px;color:#7d8794;transition:color .15s}
+.nsec-t:hover{background:#1a2029;color:#fff}.nsec-t:hover svg{color:#c9d0da}
+.nsec-t.on{background:linear-gradient(90deg,rgba(239,58,65,.18),rgba(239,58,65,.04));color:#fff;box-shadow:inset 3px 0 0 #ef3a41}.nsec-t.on svg{color:#ff6b70}
+.sub{display:flex;align-items:center;gap:8px;margin:1px 0 1px 22px;padding:6px 10px 6px 16px;border-radius:8px;font-size:.86rem;color:#9aa3af;border-left:1px solid #252c36}
+.sub::before{display:none}
+.sub:hover{background:#1a2029;color:#fff}
+.sub em{margin-left:auto;font-style:normal;font-size:.72rem;font-weight:800;min-width:24px;text-align:center;padding:1px 8px;border-radius:999px;background:#232a34;color:#aeb6c2}
+.sub em.red{background:rgba(229,72,77,.2);color:#ff8b8f}
+.side-foot{border:0;margin:8px 2px 0;padding:12px;border-radius:12px;background:#161c24;font-size:.74rem;line-height:1.5}
+.side-foot a{display:inline-block;margin-top:6px;color:#c9d0da;text-decoration:none;border:1px solid #2a323e;border-radius:8px;padding:4px 10px}.side-foot a:hover{border-color:#ef3a41;color:#fff}
+#side::-webkit-scrollbar{width:6px}#side::-webkit-scrollbar-thumb{background:#262d38;border-radius:3px}
 </style>
 </head>
 <body>
@@ -689,12 +707,12 @@ const test = { all:()=>true, run:m=>m.status==='RUN', stop:m=>m.status!=='RUN'&&
 const CHIPC = { stop:'r', bad:'r', slow:'y', norec:'y' };
 function setMes(){ const t = mesAt ? `MES ${fmt(new Date(mesAt))} 기준` : 'MES 연결 대기'; $('mesAt').textContent = t; $('mesChip').classList.toggle('off', !mesAt); $('mesAt2').textContent = mesAt ? fmt(new Date(mesAt)) : '연결 대기'; }
 function sideCounts(){
-  const sq = (k,t,n,red) => `<a class="sub" href="#${k}">${t} <em class="${red&&n?'red':''}">(${n})</em></a>`;
+  const sq = (k,t,n,red) => `<a class="sub" href="#${k}">${t} <em class="${red&&n?'red':''}">${n}</em></a>`;
   $('sq-m').innerHTML = [['bad','불량 알림',1],['run','가동 중',0],['stop','비가동 중',1],['norec','현재 금형 기록 없음',1]].map(([k,t,r])=>sq('m-'+k,t,M.filter(test[k]).length,r)).join('');
   const today = new Date().setHours(0,0,0,0);
   $('sq-l').innerHTML = sq('l-std','🏅 표준조건',STD.size) + sq('l-all','전체 기록',R.length) + sq('l-today','오늘 등록',R.filter(r=>r._at>=today).length) + sq('l-un','미확인',R.filter(r=>r.status==='미확인').length,1) + sq('l-ng','이상 보고',R.filter(r=>r.status==='이상').length,1);
   if ($('sq-maint')){ const overdue = M.filter(m=>{ if (!isCoating(m)) return false; const mold = m.mold||lastRec(m.no)?.mold; const r = lastMaintMold(mold,'pad'); return !r || daysAgo(r._at)>=CFG.padWarnDays; }).length;
-    $('sq-maint').innerHTML = `<a class="sub" href="#maint">${L('흡착패드')} ${lang==='vi'?'cần thay':'교체 요망'} <em class="${overdue?'red':''}">(${overdue})</em></a><a class="sub" href="#maint">${lang==='vi'?'Tất cả bảo trì':'전체 정비 기록'} <em>(${MT.length})</em></a>`; }
+    $('sq-maint').innerHTML = `<a class="sub" href="#maint">${L('흡착패드')} ${lang==='vi'?'cần thay':'교체 요망'} <em class="${overdue?'red':''}">${overdue}</em></a><a class="sub" href="#maint">${lang==='vi'?'Tất cả bảo trì':'전체 정비 기록'} <em>${MT.length}</em></a>`; }
 }
 const LANES = [['1라인','1~14호기',n=>n<=14],['2라인','15~28호기',n=>n>=15&&n<=28],['3라인','29~45호기',n=>n>=29]];
 function weekNgCard(){
