@@ -580,7 +580,9 @@ async function load(){
   buildYields();
 }
 const lastRec = (no, mold) => R.filter(r=>r.machine===no && (!mold || r.mold===mold)).sort((a,b)=>b._at-a._at)[0];
-const ngRate = m => (m.prod+m.ng) ? m.ng/(m.prod+m.ng)*100 : 0;
+const INIT_NG = 7;   // 초기허용불량: 작업당 7개까지는 불량률에서 제외(12/21 사용자)
+const ngEff = m => Math.max(0, m.ng - INIT_NG);
+const ngRate = m => (m.prod+m.ng) ? ngEff(m)/(m.prod+m.ng)*100 : 0;
 const rateGrade = (rate, hasProd) => {
   if (!hasProd) return null;
   if (rate < 4) return {label:'정상', cls:'rg-ok'};
@@ -686,7 +688,7 @@ function card(m){
       <div class="pntop"><div class="pnl"><div class="pn" title="${esc(prod)}">${esc(prod||L('제품 정보 없음'))}</div>${isCoating(m)?`<div class="padchk">${L('코팅품 · 흡착패드 확인')}</div>${(()=>{ const r=lastMaintMold(mold,'pad'); if(!r) return ''; const dd=daysAgo(r._at), warn=CFG.padWarnDays&&dd>=CFG.padWarnDays; return `<div class="padwhen${warn?' warn':''}"><span>${L('흡착패드 교체')}</span><b>${fmt(r._at)}</b><em>${dd}${lang==='vi'?' '+L('일 전'):'일 전'}${warn?' · '+L('초과'):''}</em></div>`; })()}`:''}</div>${m.item_code&&PH.get(m.item_code)?`<button type="button" class="pphoto" data-ph="${esc(m.item_code)}" title="제품 사진 크게 보기"><img loading="lazy" src="${PH.get(m.item_code)}" alt="제품 사진"></button>`:''}</div>
       ${m.status!=='RUN'&&m.alarm?`<div class="alert" style="background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c)">${esc(m.alarm)}${m.since?' · '+fmt(new Date(m.since))+(lang==='vi'?'':'부터'):''}</div>`:''}
       ${isBad(m)?`<div class="alert">${L('불량 높음 · 실불량')} ${rate.toFixed(1)}%</div>`:''}
-      <div class="stats"><div><span>${L('지시')}</span><b>${d(m.target.toLocaleString())}</b></div><div><span>${L('양품')}</span><b>${d(m.prod.toLocaleString())}</b></div><div class="${m.ng?'bad':''}"><span>${L('불량')}</span><b>${d(m.ng.toLocaleString())}</b></div><div><span>C/T</span><b>${has&&m.ct?m.ct+'s':'-'}${ctd!==null?` <span class="tag ${ctd>5?'':'g'}">${ctd>0?'+':''}${ctd}%</span>`:''}</b></div></div>
+      <div class="stats"><div><span>${L('지시')}</span><b>${d(m.target.toLocaleString())}</b></div><div><span>${L('양품')}</span><b>${d(m.prod.toLocaleString())}</b></div><div class="${ngEff(m)?'bad':''}" title="초기허용불량 ${INIT_NG}개까지는 불량률에서 제외"><span>${L('불량')}${m.ng&&has?`<small style="font-weight:600;opacity:.7"> (${L('초기')} ${Math.min(m.ng,INIT_NG)})</small>`:''}</span><b>${d(m.ng.toLocaleString())}</b></div><div><span>C/T</span><b>${has&&m.ct?m.ct+'s':'-'}${ctd!==null?` <span class="tag ${ctd>5?'':'g'}">${ctd>0?'+':''}${ctd}%</span>`:''}</b></div></div>
       <div class="rate"><span>${L('불량률')}</span><span class="bar2"><i class="${isBad(m)?'hi':''}" style="width:${has?Math.min(100,rate*10):0}%"></i></span><b class="${isBad(m)?'red':''}" style="${isBad(m)?'color:var(--bad)':''}">${d(rate.toFixed(2)+'%')}</b>${(()=>{const g=rateGrade(rate,has&&(m.prod+m.ng)>=20);return g?`<span class="rgrade ${g.cls}">${g.label}</span>`:''})()}</div>
       ${(()=>{ if (m.status!=='RUN'||!mold) return ''; const r=lastMaintMold(mold,'clean'); if(!r) return ''; const dd=daysAgo(r._at), warn=CFG.cleanWarnDays&&dd>=CFG.cleanWarnDays;
         return `<div class="cleanchip${warn?' warn':''}"><span>${L('금형 세척')}</span><b>${fmt(r._at)}</b><em>${dd}${lang==='vi'?' '+L('일 전'):'일 전'}${warn?' · '+L('초과'):''}</em></div>`; })()}
