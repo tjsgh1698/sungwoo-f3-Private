@@ -665,8 +665,11 @@ function weekNgCard(){
   const ws = kst0 - dow*86400000, ps = ws - 7*86400000;
   const agg = (a,b)=>{ let p=0,n=0; PR.forEach(r=>{ if (r._d>=a && r._d<b){ p+=+r.prod_qty||0; n+=+r.bad_qty||0; } }); return (p+n) ? { r:n/(p+n)*100, v:p+n } : null; };
   const cw = agg(ws, kst0+86400000);
-  const c = !cw ? null : cw.r < 2 ? ['#e6f6ec','#13824a','#9fd8b5','양호'] : cw.r < 3 ? ['#fff4d6','#a86a00','#f0d28a','주의'] : ['#fdeaea','#c62828','#f3b4b4','높음'];   // 2% 미만 초록 · 3% 미만 노랑 · 그 이상 빨강
-  return `<div class="td" style="${c?`background:${c[0]};box-shadow:inset 0 0 0 2px ${c[2]};border-radius:8px`:''}"><span class="l" style="${c?`color:${c[1]};font-weight:800`:''}">${L('이번 주 불량률')}${c?` · ${L(c[3])}`:''}</span><span class="v" style="${c?`color:${c[1]};font-size:1.9rem`:''}">${cw?cw.r.toFixed(2):'-'}<small>%</small></span></div>`;
+  return ngTile(L('이번 주 불량률'), cw ? cw.r : null);
+}
+function ngTile(label, r){   // 불량률 칸 색 강조: 2% 미만 초록 · 3% 미만 노랑 · 그 이상 빨강
+  const c = r==null ? null : r < 2 ? ['#e6f6ec','#13824a','#9fd8b5','양호'] : r < 3 ? ['#fff4d6','#a86a00','#f0d28a','주의'] : ['#fdeaea','#c62828','#f3b4b4','높음'];
+  return `<div class="td" style="${c?`background:${c[0]};box-shadow:inset 0 0 0 2px ${c[2]};border-radius:8px`:''}"><span class="l" style="${c?`color:${c[1]};font-weight:800`:''}">${label}${c?` · ${L(c[3])}`:''}</span><span class="v" style="${c?`color:${c[1]};font-size:1.9rem`:''}">${r!=null?r.toFixed(2):'-'}<small>%</small></span></div>`;
 }
 function renderMachines(){
   setMes(); sideCounts();
@@ -674,7 +677,7 @@ function renderMachines(){
   const today = new Date().setHours(0,0,0,0), tr = R.filter(r=>r._at>=today);
   $('today').innerHTML = `<div class="td navy"><span class="l">${L('지금 가동')}</span><span class="v">${run}<small>/ ${NOS.length}${L('대')}</small></span><span class="meter"><i style="width:${run/NOS.length*100}%"></i></span></div>
     <div class="td"><span class="l">${L('오늘 양품')}</span><span class="v">${mesAt?prod.toLocaleString():'-'}<small>EA</small></span></div>
-    <div class="td"><span class="l">${L('불량률')}</span><span class="v" style="color:${(prod+ng)&&ng/(prod+ng)>=.02?'var(--bad)':'inherit'}">${mesAt&&(prod+ng)?(ng/(prod+ng)*100).toFixed(2):'-'}<small>%</small></span></div>
+    ${ngTile(L('불량률'), mesAt&&(prod+ng) ? ng/(prod+ng)*100 : null)}
     ${weekNgCard()}
     <div class="td"><span class="l">${L('오늘 조건 기록')}</span><span class="v">${tr.length}<small>${L('건')}</small></span></div>
     <div class="td"><span class="l">${L('미확인 · 이상')}</span><span class="v">${R.filter(r=>r.status==='미확인').length}<small>· <b style="color:var(--bad)">${R.filter(r=>r.status==='이상').length}</b></small></span></div>`;
