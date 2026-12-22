@@ -353,6 +353,7 @@ select,input,textarea{border-radius:10px;background:#fff}
 .fres{margin-top:12px}.fv{display:flex;gap:14px;align-items:center;padding:18px 20px;border-radius:14px;margin-bottom:12px}.fv>span{font-size:2rem;font-weight:900;line-height:1}.fv b{display:block;font-size:1.35rem}.fv small{display:block;font-size:.85rem;margin-top:3px;opacity:.85}
 .fv.ok{background:#eaf7ef;color:#12805c;border:1px solid #bfe5cf}.fv.no{background:#fdecec;color:#c62828;border:1px solid #f5c2c2}
 .fl{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}.fl li{padding:11px 16px;border-top:1px solid var(--line)}.fl li:first-child{border-top:0}.fl li b{display:block;font-size:.95rem}.fl li span{font-size:.8rem;color:var(--mut)}
+.fsub{font-weight:800;margin:14px 0 6px;font-size:.9rem}.tg{font-style:normal;font-size:.75rem;padding:2px 8px;border-radius:99px;color:#fff;margin-right:4px}.tg.m{background:#c27803}.tg.i{background:#2f73d9}.fl+.fl{margin-top:8px}.fl li.fh{background:var(--head);font-size:.85rem}.fl li.fh b{display:inline}
 </style>
 </head>
 <body>
@@ -1421,7 +1422,12 @@ async function findRun(){
     const its = Object.values(by).sort((a,b)=> b.last.localeCompare(a.last));
     const mLoc = mold => { const d = digits(mold); return (MOLDS||[]).find(([m])=> d && digits(m)===d); };
     let h = '';
-    if (its.length) h += `<div class="fv ok"><span>✓</span><div><b>우리 제품 (3공장)</b><small>올해 3공장에서 생산한 제품이에요</small></div></div><ul class="fl">${its.slice(0,30).map(g=>`<li><b>${esc(g.name)}</b><span>${esc(g.code)} · ${[...g.mc].sort((a,b)=>a-b).map(n=>n+'호기').join(', ')}</span></li>`).join('')}</ul>`;
+    const ws = q.toLowerCase().split(/\s+/).filter(Boolean), hit = x => ws.every(w=>String(x||'').toLowerCase().includes(w));
+    const byMold = {}; its.forEach(g=>[...g.molds].filter(hit).forEach(m=>{ (byMold[m]=byMold[m]||[]).push(g); }));
+    const itemHits = its.filter(g=>hit(g.code)||hit(g.name)), li = g=>`<li><b>${esc(g.name)}</b><span>품번 ${esc(g.code)} · ${[...g.mc].sort((a,b)=>a-b).map(n=>n+'호기').join(', ')}</span></li>`;
+    if (its.length) h += `<div class="fv ok"><span>✓</span><div><b>우리 제품 (3공장)</b><small>올해 3공장에서 생산한 기록이 있어요</small></div></div>`
+      + (Object.keys(byMold).length ? `<div class="fsub"><em class="tg m">금형</em> 금형번호로 찾음</div>` + Object.entries(byMold).map(([m,gs])=>`<ul class="fl"><li class="fh">금형 <b>${esc(m)}</b> 으로 찍는 품목</li>${gs.map(li).join('')}</ul>`).join('') : '')
+      + (itemHits.length ? `<div class="fsub"><em class="tg i">품목</em> 품번·품명으로 찾음</div><ul class="fl">${itemHits.slice(0,30).map(g=>li(g).replace('</span></li>',` · 금형 ${[...g.molds].map(esc).join(', ')||'-'}</span></li>`)).join('')}</ul>` : '');
     else h += `<div class="fv no"><span>✕</span><div><b>우리 제품 아님</b><small>올해 3공장 생산 기록이 없어요 (4공장 등 다른 공장 제품일 수 있어요)</small></div></div>`;
     if (ml.length) h += `<div class="fsub">금형 위치대장에서 찾은 금형 ${ml.length}건</div><table class="ftb"><tr><th>금형번호</th><th>품명</th><th>소속</th><th>현재 위치</th></tr>${ml.map(([m,o,n,l])=>`<tr class="${o==='3공장'?'own':''}"><td>${esc(m)}</td><td>${esc(n)}</td><td>${esc(o)}</td><td>${esc(l)}</td></tr>`).join('')}</table>`;
     $('fres').innerHTML = h;
