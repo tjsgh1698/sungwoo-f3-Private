@@ -208,6 +208,7 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;padding:8px}
 .stg div{display:grid;grid-template-columns:34px 1fr 1fr;gap:4px;align-items:center;font-size:.8rem;color:var(--mut)}
 .stg input{min-height:34px;padding:4px 6px}
+.stg div.lg{grid-template-columns:58px 1fr 1fr;color:var(--pri);font-weight:700}
 .stg input{color:var(--ink);font-weight:700}
 .stg input::placeholder{color:#c3c9d2;font-weight:400}
 .stg input:not(:placeholder-shown){border-color:#1f9d55;background:#eaf7ef}
@@ -571,8 +572,8 @@ const KINDS = [
   ['holding','보압압력','Áp suất giữ','bar',['1단','2단','3단']],
   ['holdingTime','보압시간','Thời gian giữ áp','s',['1단','2단','3단']],
   ['transfer','보압전환위치','Vị trí chuyển giữ áp','mm',['']],
-  ['metering','계량위치','Vị trí định lượng','mm',['1단','2단','3단','4단']],
-  ['meteringSpeed','계량속도','Tốc độ định lượng','',['1단','2단','3단','4단']],
+  ['metering','계량위치','Vị trí định lượng','mm',['강제후퇴1','1단','2단','3단','4단','강제후퇴2']],
+  ['meteringSpeed','계량속도','Tốc độ định lượng','',['강제후퇴1','1단','2단','3단','4단','강제후퇴2']],
   ['backPressure','계량배압','Áp suất ngược','',['1단','2단','3단','4단']],
   ['coolingTime','냉각시간','Thời gian làm mát','s',['']],
   ['cylinderTemperature','실린더 온도','Nhiệt độ xi lanh','℃',['노즐','1단','2단','3단','4단']],
@@ -974,7 +975,7 @@ async function delRec(id){ if (!auth) return; const r = R.find(x=>x.id===id); if
     R = R.filter(x=>x.id!==id); await cacheLog(); buildYields(); closeRec(); route(); }
   catch { alert(lang==='vi'?'Xóa thất bại. Kiểm tra mạng.':'삭제 실패. 인터넷 확인 후 다시.'); } }
 const kname = k => KN[k] || String(k).replace(/^x:/,'');   // 사용자가 추가한 항목은 'x:이름'
-const stgCell = (k,s,u,v) => `<div>${esc(s||'값')}<input data-k="${esc(k)}" data-s="${esc(s)}" data-u="${esc(u)}" class="pb" inputmode="decimal" placeholder="전" value="${esc(v||'')}"><input data-k="${esc(k)}" data-s="${esc(s)}" class="pa" inputmode="decimal" placeholder="후"></div>`;
+const stgCell = (k,s,u,v) => `<div${String(s||'').length>3?' class="lg"':''}>${esc(s||'값')}<input data-k="${esc(k)}" data-s="${esc(s)}" data-u="${esc(u)}" class="pb" inputmode="decimal" placeholder="전" value="${esc(v||'')}"><input data-k="${esc(k)}" data-s="${esc(s)}" class="pa" inputmode="decimal" placeholder="후"></div>`;
 function pgrid(vals = {}){
   const seen = {}; Object.keys(vals).forEach(id=>{ const i=id.indexOf('|'), k=id.slice(0,i), s=id.slice(i+1); (seen[k]=seen[k]||[]).push(s); });
   const rows = KINDS.map(([k,n,vn,u,st])=>[k,n,vn,u,st.concat((seen[k]||[]).filter(s=>!st.includes(s)))])
