@@ -1412,8 +1412,8 @@ async function findRun(){
   if (q.length < 2){ $('fres').innerHTML = '<p class="note">두 글자 이상 넣어 주세요.</p>'; return; }
   $('fres').innerHTML = '<p class="note">찾는 중…</p>';
   try {
-    const e = encodeURIComponent('*'+q+'*');
-    const rows = await sb(`mes_result?select=item_code,item_name,mold,machine,work_day,prod&or=(item_code.ilike.${e},item_name.ilike.${e},mold.ilike.${e})&order=work_day.desc&limit=1000`);
+    const flt = q.split(/\s+/).filter(Boolean).slice(0,4).map(w=>{ const e = encodeURIComponent('*'+w+'*'); return `or(item_code.ilike.${e},item_name.ilike.${e},mold.ilike.${e})`; }).join(',');   // 띄어쓴 단어 모두 포함
+    const rows = await sb(`mes_result?select=item_code,item_name,mold,machine,work_day,prod&and=(${flt})&order=work_day.desc&limit=1000`);
     if (seq !== fSeq) return;
     const by = {}; rows.forEach(r=>{ const k = r.item_code||'-'; const g = by[k] = by[k] || { code:k, name:r.item_name||'', mc:new Set(), molds:new Set(), last:r.work_day, first:r.work_day, prod:0, n:0 };
       g.mc.add(r.machine); if (r.mold) g.molds.add(r.mold); g.prod += r.prod||0; g.n++; if (r.work_day < g.first) g.first = r.work_day; });
