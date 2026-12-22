@@ -350,10 +350,9 @@ select,input,textarea{border-radius:10px;background:#fff}
 .feed-l{max-height:190px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));column-gap:24px}
 .feed-l div{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line2);font-size:.86rem}
 .feed-l i{width:8px;height:8px;border-radius:50%;flex:none}.feed-l span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.feed-l small{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
-.fres{margin-top:10px}.fv{padding:12px 14px;border-radius:10px;font-weight:800;margin-bottom:10px}.fv.ok{background:#eaf7ef;color:#12805c;border:1px solid #bfe5cf}.fv.no{background:#fdecec;color:#c62828;border:1px solid #f5c2c2}
-.fc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.05)}.fc>b{font-size:1rem}.fcode{margin-left:8px;color:var(--mut);font-size:.85rem}
-.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}.fg span{font-size:.75rem;color:var(--mut)}.fg b{display:block;color:var(--ink);font-size:.9rem;margin-top:2px}.fg em{font-style:normal;color:#c27803;font-size:.75rem}
-.fsub{font-weight:800;margin:14px 0 6px}.ftb{width:100%;border-collapse:collapse;background:#fff;font-size:.85rem}.ftb th,.ftb td{border:1px solid var(--line);padding:6px 8px;text-align:left}.ftb th{background:var(--head)}.ftb tr.own td{background:#eaf7ef;font-weight:700}
+.fres{margin-top:12px}.fv{display:flex;gap:14px;align-items:center;padding:18px 20px;border-radius:14px;margin-bottom:12px}.fv>span{font-size:2rem;font-weight:900;line-height:1}.fv b{display:block;font-size:1.35rem}.fv small{display:block;font-size:.85rem;margin-top:3px;opacity:.85}
+.fv.ok{background:#eaf7ef;color:#12805c;border:1px solid #bfe5cf}.fv.no{background:#fdecec;color:#c62828;border:1px solid #f5c2c2}
+.fl{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}.fl li{padding:11px 16px;border-top:1px solid var(--line)}.fl li:first-child{border-top:0}.fl li b{display:block;font-size:.95rem}.fl li span{font-size:.8rem;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -1422,11 +1421,8 @@ async function findRun(){
     const its = Object.values(by).sort((a,b)=> b.last.localeCompare(a.last));
     const mLoc = mold => { const d = digits(mold); return (MOLDS||[]).find(([m])=> d && digits(m)===d); };
     let h = '';
-    if (its.length) h += `<div class="fv ok">✓ 3공장 제품 ${its.length}건 — 올해 3공장 MES에 생산 기록이 있어요</div>` + its.slice(0,40).map(g=>{
-      const ms = [...g.molds].map(m=>{ const L = mLoc(m); return `${esc(m)}${L?` <em>${esc(L[1])} 소속 · 지금 ${esc(L[3]||'-')}</em>`:''}`; }).join('<br>');
-      return `<div class="fc"><b>${esc(g.name)}</b><span class="fcode">${esc(g.code)}</span><div class="fg"><span>찍은 호기<b>${[...g.mc].sort((a,b)=>a-b).map(n=>n+'호기').join(', ')}</b></span><span>마지막 생산<b>${esc(g.last)}</b></span><span>올해 생산<b>${g.prod.toLocaleString()}개</b></span><span>금형<b>${ms||'-'}</b></span></div></div>`; }).join('')
-      + (rows.length>=1000 ? '<p class="note">결과가 많아 최근 1000건까지만 봤어요. 조금 더 길게 넣어 주세요.</p>' : '');
-    else h += `<div class="fv no">✕ 올해 3공장 MES 생산 기록 없음 — 4공장 등 다른 공장 제품일 수 있어요</div>`;
+    if (its.length) h += `<div class="fv ok"><span>✓</span><div><b>우리 제품 (3공장)</b><small>올해 3공장에서 생산한 제품이에요</small></div></div><ul class="fl">${its.slice(0,30).map(g=>`<li><b>${esc(g.name)}</b><span>${esc(g.code)} · ${[...g.mc].sort((a,b)=>a-b).map(n=>n+'호기').join(', ')}</span></li>`).join('')}</ul>`;
+    else h += `<div class="fv no"><span>✕</span><div><b>우리 제품 아님</b><small>올해 3공장 생산 기록이 없어요 (4공장 등 다른 공장 제품일 수 있어요)</small></div></div>`;
     if (ml.length) h += `<div class="fsub">금형 위치대장에서 찾은 금형 ${ml.length}건</div><table class="ftb"><tr><th>금형번호</th><th>품명</th><th>소속</th><th>현재 위치</th></tr>${ml.map(([m,o,n,l])=>`<tr class="${o==='3공장'?'own':''}"><td>${esc(m)}</td><td>${esc(n)}</td><td>${esc(o)}</td><td>${esc(l)}</td></tr>`).join('')}</table>`;
     $('fres').innerHTML = h;
   } catch(err){ if (seq===fSeq) $('fres').innerHTML = '<p class="note">조회 실패. 인터넷 확인 후 다시.</p>'; }
