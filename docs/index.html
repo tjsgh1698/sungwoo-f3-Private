@@ -354,7 +354,8 @@ select,input,textarea{border-radius:10px;background:#fff}
 .fv.ok{background:#eaf7ef;color:#12805c;border:1px solid #bfe5cf}.fv.no{background:#fdecec;color:#c62828;border:1px solid #f5c2c2}
 .fl{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}.fl li{padding:11px 16px;border-top:1px solid var(--line)}.fl li:first-child{border-top:0}.fl li b{display:block;font-size:.95rem}.fl li span{font-size:.8rem;color:var(--mut)}
 .fsub{font-weight:800;margin:14px 0 6px;font-size:.9rem}.tg{font-style:normal;font-size:.75rem;padding:2px 8px;border-radius:99px;color:#fff;margin-right:4px}.tg.m{background:#c27803}.tg.i{background:#2f73d9}.fl+.fl{margin-top:8px}.fl li.fh{background:var(--head);font-size:.85rem}.fl li.fh b{display:inline}
-</style>
+
+.alm{margin-left:auto;margin-right:8px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 10px;font-size:.75rem;cursor:pointer;color:var(--mut)}.alm.on{background:#fdecec;border-color:#f5c2c2;color:#c62828;font-weight:800}</style>
 </head>
 <body>
 <header id="top">
@@ -762,7 +763,7 @@ function feedHtml(){
   for (let i=ev.length-1;i>=0;i--) if (ev[i].pr>=4) ev.splice(i,1);   // 번잡해서 꼭 봐야 할 것만: 불량률·이상 보고·멈춘 호기
   ev.sort((a,b)=>a.pr-b.pr || b.t-a.t);   // 중요도 순(불량률 > 이상 보고 > 비가동·교체 > 패드·세척 > 조건 등록), 같은 등급은 최신순
   const tm = e => e.day ? L('오늘') : `${pad(new Date(e.t).getHours())}:${pad(new Date(e.t).getMinutes())}`;
-  return `<div class="feed-h"><b>${L('실시간 알림')}</b><span>${L('중요한 순')} ${Math.min(10,ev.length)}${ev.length>10?' / '+ev.length:''}</span></div>` + (ev.length ? `<div class="feed-l">${ev.slice(0,10).map(e=>`<div><i style="background:${e.c};box-shadow:0 0 6px ${e.c}"></i><span>${e.s}</span><small>${tm(e)}</small></div>`).join('')}</div>` : `<div class="feed-l"><div><span style="color:var(--mut)">${L('지금 확인할 알림이 없어요')}</span></div></div>`);
+  return `<div class="feed-h"><b>${L('실시간 알림')}</b><button type="button" class="alm${almOn()?' on':''}" data-alarm>${almOn()?'🔔 폰 알람 켜짐':'🔕 폰 알람 꺼짐'}</button><span>${L('중요한 순')} ${Math.min(10,ev.length)}${ev.length>10?' / '+ev.length:''}</span></div>` + (ev.length ? `<div class="feed-l">${ev.slice(0,10).map(e=>`<div><i style="background:${e.c};box-shadow:0 0 6px ${e.c}"></i><span>${e.s}</span><small>${tm(e)}</small></div>`).join('')}</div>` : `<div class="feed-l"><div><span style="color:var(--mut)">${L('지금 확인할 알림이 없어요')}</span></div></div>`);
 }
 function renderMachines(){
   setMes(); sideCounts();
@@ -1479,8 +1480,34 @@ $('lf').addEventListener('submit', async e=>{ e.preventDefault(); const id = $('
   if (!r.ok){ $('lmsg').textContent = lang==='vi'?'Tài khoản hoặc mật khẩu không đúng':'아이디 또는 비밀번호가 맞지 않습니다'; return; }
   const j = await r.json(); saveAuth({ at:j.access_token, user:id }); $('lpw').value=''; $('login').hidden = true; admLabel(); route(); });
 
+
+// ---- 불량률 알람: 이 기기에서 켜 두면, 사이트가 열려 있는 동안 불량률이 오르는 호기가 생길 때 소리+알림 ----
+const almOn = () => { try { return localStorage.getItem('f3alarm')==='1'; } catch { return false; } };
+let AC = null, ALM = {}; try { ALM = JSON.parse(localStorage.getItem('f3almlog')||'{}'); } catch {}
+function beep(){ try { AC = AC || new (window.AudioContext||window.webkitAudioContext)(); [0,0.35,0.7].forEach(t=>{ const o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=880; o.connect(g); g.connect(AC.destination); g.gain.setValueAtTime(0.25,AC.currentTime+t); g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+t+0.3); o.start(AC.currentTime+t); o.stop(AC.currentTime+t+0.3); }); } catch {} }
+async function notify(title, body){
+  beep(); if (navigator.vibrate) navigator.vibrate([300,150,300]);
+  if (!('Notification' in window) || Notification.permission!=='granted') return;
+  try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) return reg.showNotification(title, { body, tag:'f3ng-'+title, renotify:true, icon:'icon-192.png' }); } catch {}
+  try { new Notification(title, { body, icon:'icon-192.png' }); } catch {}
+}
+function checkAlarm(){
+  if (!almOn() || !mesAt) return;
+  const hits = [];
+  M.forEach(m=>{ if (DORMANT.has(m.no) || m.status!=='RUN' || !isBad(m)) return;
+    const k = m.no+'|'+(m.mold||'')+'|'+(m.since||''), r = ngRate(m), last = ALM[k];
+    if (last==null || r >= last+1){ ALM[k] = Math.floor(r); hits.push(`${m.no}호기 ${r.toFixed(1)}% · ${m.part||''}`); } });
+  const keep = new Set(M.map(m=>m.no+'|'+(m.mold||'')+'|'+(m.since||''))); Object.keys(ALM).forEach(k=>{ if (!keep.has(k)) delete ALM[k]; });
+  try { localStorage.setItem('f3almlog', JSON.stringify(ALM)); } catch {}
+  if (hits.length) notify(hits.length===1 ? '불량률 상승' : `불량률 상승 ${hits.length}대`, hits.join('\n'));
+}
+document.addEventListener('click', async e=>{ if (!e.target.closest('[data-alarm]')) return;
+  if (almOn()){ localStorage.setItem('f3alarm','0'); }
+  else { localStorage.setItem('f3alarm','1'); beep(); if ('Notification' in window && Notification.permission==='default') { try { await Notification.requestPermission(); } catch {} }
+    ALM = {}; checkAlarm(); }
+  $('feed').innerHTML = feedHtml(); });
 async function refresh(){
-  try { await load(); const v = location.hash.slice(1); if (!['new','lens','maint'].includes(v)) route(); else { renderMachinesSilently(); if(v==='maint') renderMaint(); } }
+  try { await load(); checkAlarm(); const v = location.hash.slice(1); if (!['new','lens','maint'].includes(v)) route(); else { renderMachinesSilently(); if(v==='maint') renderMaint(); } }
   catch(err){ $('mesAt').textContent = '연결 실패 · 재시도 중'; $('mesChip').classList.add('off'); console.error(err); }
 }
 function renderMachinesSilently(){ setMes(); }
