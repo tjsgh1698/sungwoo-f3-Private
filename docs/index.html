@@ -208,7 +208,10 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;padding:8px}
 .stg div{display:grid;grid-template-columns:34px 1fr 1fr;gap:4px;align-items:center;font-size:.8rem;color:var(--mut)}
 .stg input{min-height:34px;padding:4px 6px}
-.stg input.ch{border-color:var(--pri);background:var(--pri-bg)}
+.stg input{color:var(--ink);font-weight:700}
+.stg input::placeholder{color:#c3c9d2;font-weight:400}
+.stg input:not(:placeholder-shown){border-color:#1f9d55;background:#eaf7ef}
+.stg input.ch{border-color:var(--pri)!important;background:var(--pri-bg)!important}
 .subh{font-size:.95rem;font-weight:800;margin:0}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .qreg{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px;background:var(--panel)}
