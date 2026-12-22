@@ -361,6 +361,7 @@ select,input,textarea{border-radius:10px;background:#fff}
     <a href="#list" data-v="list" data-t="조건변경 기록">조건변경 기록</a>
     <a href="#engineers" data-v="engineers" data-t="기사별 기록">기사별 기록</a>
     <a href="#molds" data-v="molds" data-t="동일 금형">동일 금형</a>
+    <a href="#find" data-v="find" data-t="품번 조회">품번 조회</a>
     <a href="#lens" data-v="lens" data-t="렌즈 한도기준">렌즈 한도기준</a>
     <a href="#stock" data-v="stock" id="nav-stock" style="display:none">재고 현황</a>
   </nav>
@@ -375,6 +376,7 @@ select,input,textarea{border-radius:10px;background:#fff}
     <div class="nsec"><a class="nsec-t" href="#list" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-t="조건변경 기록">조건변경 기록</span></a><div id="sq-l"></div></div>
     <div class="nsec"><a class="nsec-t" href="#engineers" data-v="engineers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span data-t="사출기사별 기록">사출기사별 기록</span></a></div>
     <div class="nsec"><a class="nsec-t" href="#molds" data-v="molds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg><span data-t="동일 금형 기록">동일 금형 기록</span></a></div>
+    <div class="nsec"><a class="nsec-t" href="#find" data-v="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span data-t="품번 조회 (우리 제품?)">품번 조회 (우리 제품?)</span></a></div>
     <div class="nsec"><a class="nsec-t" href="#lens" data-v="lens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span data-t="렌즈 한도기준">렌즈 한도기준</span></a><div id="sq-lens"></div></div>
     <div class="nsec" id="nsec-stock" style="display:none"><a class="nsec-t" href="#stock" data-v="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg><span>재고 현황</span></a></div>
     <div class="side-foot">기록은 바로 반영 · MES 숫자는 10분마다 갱신<br><a href="#" id="adm" data-t="관리자 로그인">관리자 로그인</a></div>
@@ -407,6 +409,12 @@ select,input,textarea{border-radius:10px;background:#fff}
       <div class="ph"><div class="ph-t"><h1 id="gtitle"></h1><p id="gdesc"></p></div></div>
       <input id="gq" class="gq" type="search" placeholder="금형번호·제품명 검색" autocomplete="off">
       <div class="grp" id="grp"></div>
+    </section>
+
+    <section id="v-find" hidden>
+      <div class="ph"><div class="ph-t"><h1>품번 조회</h1><p>품번·품명·금형번호 일부를 넣으면 3공장 제품인지 바로 보여줘요. (3공장 MES 2026년 실적 기준)</p></div></div>
+      <input id="fq" class="gq" type="search" placeholder="예: 00358553 · NQ5 AIM · 2152" autocomplete="off">
+      <div id="fres" class="fres"></div>
     </section>
 
     <section id="v-maint" hidden>
@@ -934,7 +942,11 @@ function openCmp(mold){ const ps = cmpPick(mold); if (ps.length<2) return; close
 /* ---------- 조건 화면 → PNG 이미지 저장(외부 라이브러리 없이) ---------- */
 async function saveImg(el, name){
   const w = el.scrollWidth, h = el.scrollHeight, css = [...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
-  const html = `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;background:#fff;padding:0;font-family:${getComputedStyle(document.body).fontFamily}"><style>${css}</style>${el.outerHTML}</div>`;
+  const html = `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;background:#fff;padding:0;font-family:${getComputedStyle(document.body).fontFamily}"><style>${css}.fres{margin-top:10px}.fv{padding:12px 14px;border-radius:10px;font-weight:800;margin-bottom:10px}.fv.ok{background:#eaf7ef;color:#12805c;border:1px solid #bfe5cf}.fv.no{background:#fdecec;color:#c62828;border:1px solid #f5c2c2}
+.fc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.05)}.fc>b{font-size:1rem}.fcode{margin-left:8px;color:var(--mut);font-size:.85rem}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}.fg span{font-size:.75rem;color:var(--mut)}.fg b{display:block;color:var(--ink);font-size:.9rem;margin-top:2px}.fg em{font-style:normal;color:#c27803;font-size:.75rem}
+.fsub{font-weight:800;margin:14px 0 6px}.ftb{width:100%;border-collapse:collapse;background:#fff;font-size:.85rem}.ftb th,.ftb td{border:1px solid var(--line);padding:6px 8px;text-align:left}.ftb th{background:var(--head)}.ftb tr.own td{background:#eaf7ef;font-weight:700}
+</style>${el.outerHTML}</div>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(new DOMParser().parseFromString(html,'text/html').body.firstChild)}</foreignObject></svg>`;
   const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   try { await img.decode(); } catch { alert('이미지 만들기 실패. 화면 캡처를 써 주세요.'); return; }
@@ -1375,13 +1387,13 @@ $('mtf').addEventListener('submit', async e=>{
 });
 
 /* ---------- 화면 전환 / 이벤트 ---------- */
-const VIEWS = ['machines','list','engineers','molds','new','lens','maint'];
+const VIEWS = ['machines','list','engineers','molds','new','lens','maint','find'];
 function route(){
   let h = location.hash.slice(1);
   if (h.startsWith('m-')){ mf = h.slice(2); history.replaceState(null,'','#machines'); h = 'machines'; }
   if (h.startsWith('l-')){ const k = h.slice(2); fillSel(); ['lno','lw','ls','lk'].forEach(id=>$(id).value=''); $('lq').value=''; lf.p = k==='today' ? '1' : 'all'; if (k==='un') $('ls').value='미확인'; if (k==='ng') $('ls').value='이상'; lstd = k==='std'; history.replaceState(null,'','#list'); h = 'list'; }
   const v = VIEWS.includes(h) ? h : 'machines';
-  $('v-machines').hidden = v!=='machines'; $('v-list').hidden = v!=='list'; $('v-group').hidden = !['engineers','molds'].includes(v); $('v-new').hidden = v!=='new'; $('v-lens').hidden = v!=='lens'; $('v-maint').hidden = v!=='maint'; $('v-stock').hidden = v!=='stock';
+  $('v-machines').hidden = v!=='machines'; $('v-list').hidden = v!=='list'; $('v-group').hidden = !['engineers','molds'].includes(v); $('v-new').hidden = v!=='new'; $('v-lens').hidden = v!=='lens'; $('v-maint').hidden = v!=='maint'; $('v-stock').hidden = v!=='stock'; $('v-find').hidden = v!=='find';
   document.querySelectorAll('[data-v]').forEach(a=>a.classList.toggle('on', a.dataset.v===v)); sideCounts();
   if (v==='machines') renderMachines();
   if (v==='list'){ fillSel(); renderList(); }
@@ -1389,7 +1401,37 @@ function route(){
   if (v==='new') initForm();
   if (v==='lens') renderLens();
   if (v==='maint') initMaint();
+  if (v==='find') setTimeout(()=>$('fq').focus(),50);
 }
+
+// ---- 품번 조회: 3공장 제품인지 확인 (검색할 때만 불러옴) ----
+let MOLDS = null, fT = 0, fSeq = 0;
+const digits = x => String(x||'').replace(/\D/g,'');
+async function findRun(){
+  const raw = $('fq').value.trim(), q = raw.replace(/[(),*%]/g,' ').trim(), seq = ++fSeq;
+  if (q.length < 2){ $('fres').innerHTML = '<p class="note">두 글자 이상 넣어 주세요.</p>'; return; }
+  $('fres').innerHTML = '<p class="note">찾는 중…</p>';
+  try {
+    const e = encodeURIComponent('*'+q+'*');
+    const rows = await sb(`mes_result?select=item_code,item_name,mold,machine,work_day,prod&or=(item_code.ilike.${e},item_name.ilike.${e},mold.ilike.${e})&order=work_day.desc&limit=1000`);
+    if (seq !== fSeq) return;
+    const by = {}; rows.forEach(r=>{ const k = r.item_code||'-'; const g = by[k] = by[k] || { code:k, name:r.item_name||'', mc:new Set(), molds:new Set(), last:r.work_day, first:r.work_day, prod:0, n:0 };
+      g.mc.add(r.machine); if (r.mold) g.molds.add(r.mold); g.prod += r.prod||0; g.n++; if (r.work_day < g.first) g.first = r.work_day; });
+    const ql = q.toLowerCase(), qd = digits(q);
+    const ml = (MOLDS||[]).filter(([m,o,n])=> n.toLowerCase().includes(ql) || String(m).toLowerCase()===ql || (qd.length>=3 && digits(m)===qd)).slice(0,30);
+    const its = Object.values(by).sort((a,b)=> b.last.localeCompare(a.last));
+    const mLoc = mold => { const d = digits(mold); return (MOLDS||[]).find(([m])=> d && digits(m)===d); };
+    let h = '';
+    if (its.length) h += `<div class="fv ok">✓ 3공장 제품 ${its.length}건 — 올해 3공장 MES에 생산 기록이 있어요</div>` + its.slice(0,40).map(g=>{
+      const ms = [...g.molds].map(m=>{ const L = mLoc(m); return `${esc(m)}${L?` <em>${esc(L[1])} 소속 · 지금 ${esc(L[3]||'-')}</em>`:''}`; }).join('<br>');
+      return `<div class="fc"><b>${esc(g.name)}</b><span class="fcode">${esc(g.code)}</span><div class="fg"><span>찍은 호기<b>${[...g.mc].sort((a,b)=>a-b).map(n=>n+'호기').join(', ')}</b></span><span>마지막 생산<b>${esc(g.last)}</b></span><span>올해 생산<b>${g.prod.toLocaleString()}개</b></span><span>금형<b>${ms||'-'}</b></span></div></div>`; }).join('')
+      + (rows.length>=1000 ? '<p class="note">결과가 많아 최근 1000건까지만 봤어요. 조금 더 길게 넣어 주세요.</p>' : '');
+    else h += `<div class="fv no">✕ 올해 3공장 MES 생산 기록 없음 — 4공장 등 다른 공장 제품일 수 있어요</div>`;
+    if (ml.length) h += `<div class="fsub">금형 위치대장에서 찾은 금형 ${ml.length}건</div><table class="ftb"><tr><th>금형번호</th><th>품명</th><th>소속</th><th>현재 위치</th></tr>${ml.map(([m,o,n,l])=>`<tr class="${o==='3공장'?'own':''}"><td>${esc(m)}</td><td>${esc(n)}</td><td>${esc(o)}</td><td>${esc(l)}</td></tr>`).join('')}</table>`;
+    $('fres').innerHTML = h;
+  } catch(err){ if (seq===fSeq) $('fres').innerHTML = '<p class="note">조회 실패. 인터넷 확인 후 다시.</p>'; }
+}
+$('fq').addEventListener('input', ()=>{ clearTimeout(fT); fT = setTimeout(findRun, 450); });
 $('gq').addEventListener('input', ()=>{ const v = location.hash.slice(1); if (v==='engineers'||v==='molds') renderGroup(v); });
 addEventListener('hashchange', ()=>{ closeRec(); route(); scrollTo(0,0); });
 addEventListener('keydown', e=>{ if (e.key==='Escape') closeRec(); });
