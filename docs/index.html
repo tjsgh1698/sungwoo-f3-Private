@@ -11,7 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <meta name="apple-mobile-web-app-title" content="성우 3공장">
 <meta name="application-name" content="성우 3공장">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://aaigbifeggqsqrcohxpp.supabase.co" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--ink:#1c2430;--ink2:#3b4656;--mut:#6b7684;--line:#d3d9e2;--line2:#e7ebf0;--bg:#fff;--panel:#f5f7fa;--head:#eef3f9;--pri:#2f73d9;--pri-d:#245db3;--pri-bg:#eaf2fd;--ok:#12805c;--ok-bg:#e3f5ec;--bad:#d32f2f;--bad-bg:#fdecea;--unk:#a45f00;--unk-bg:#fff3d6;--board:#1e2a3c;--run:#1f9d55;--stop:#6b7684;--alarm:#d32f2f;--mold:#c27803;--side-w:248px;--top-h:64px}
 *{box-sizing:border-box;min-width:0}
@@ -355,7 +356,9 @@ select,input,textarea{border-radius:10px;background:#fff}
 .fl{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}.fl li{padding:11px 16px;border-top:1px solid var(--line)}.fl li:first-child{border-top:0}.fl li b{display:block;font-size:.95rem}.fl li span{font-size:.8rem;color:var(--mut)}
 .fsub{font-weight:800;margin:14px 0 6px;font-size:.9rem}.tg{font-style:normal;font-size:.75rem;padding:2px 8px;border-radius:99px;color:#fff;margin-right:4px}.tg.m{background:#c27803}.tg.i{background:#2f73d9}.fl+.fl{margin-top:8px}.fl li.fh{background:var(--head);font-size:.85rem}.fl li.fh b{display:inline}
 
-.alm{margin-left:auto;margin-right:8px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 10px;font-size:.75rem;cursor:pointer;color:var(--mut)}.alm.on{background:#fdecec;border-color:#f5c2c2;color:#c62828;font-weight:800}</style>
+.alm{margin-left:auto;margin-right:8px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 10px;font-size:.75rem;cursor:pointer;color:var(--mut)}.alm.on{background:#fdecec;border-color:#f5c2c2;color:#c62828;font-weight:800}@media (prefers-reduced-motion:no-preference){main section:not([hidden]){animation:vin .16s ease-out}@keyframes vin{from{opacity:.4}}}
+.btn,.gchip,.nsec-t,.sub,.mc,.rrow{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.btn:active,.gchip:active{transform:scale(.97)}
+</style>
 </head>
 <body>
 <header id="top">
@@ -610,12 +613,23 @@ const ST = { RUN:['가동 중','Đang chạy','--run'], ALARM:['알람','Cảnh 
 let auth = null;
 try { auth = JSON.parse(localStorage.getItem('f3auth') || 'null'); } catch {}
 const saveAuth = a => { auth = a; try { a ? localStorage.setItem('f3auth', JSON.stringify(a)) : localStorage.removeItem('f3auth'); } catch {} };
-async function sb(path, opt = {}){
-  const r = await fetch(`${CFG.sb.url}/rest/v1/${path}`, { ...opt, headers:{ apikey:CFG.sb.key, ...(auth && !opt.anon ? { Authorization:`Bearer ${auth.at}` } : {}), 'content-type':'application/json', ...(opt.headers||{}) } });
-  if (r.status === 401 && auth){ saveAuth(null); return sb(path, opt); }
-  if (!r.ok) throw new Error(await r.text()); return r.status === 201 || r.status === 204 ? null : r.json();
+const wait = ms => new Promise(r=>setTimeout(r,ms));
+async function sb(path, opt = {}){   // 읽기(GET)는 15초 넘으면 끊고 2번까지 다시 시도. 저장·수정·삭제는 중복 방지로 재시도 안 함
+  if (opt.method && opt.method!=='GET') return sbOnce(path, opt);
+  for (let i=0;;i++){ const ac = new AbortController(), t = setTimeout(()=>ac.abort(), 15000);
+    try { return await sbOnce(path, { ...opt, signal:ac.signal }); }
+    catch(e){ if (i>=2 || (e.status && e.status<500 && e.status!==429)) throw e; }
+    finally { clearTimeout(t); }
+    await wait(700*(i+1)); }
 }
-async function sbAll(path){ let o=0, out=[]; for(;;){ const b = await sb(`${path}&order=id.asc&limit=1000&offset=${o}`); out = out.concat(b); if (b.length<1000) return out; o+=1000; } }   // 서버가 1회 1000행까지만 줘서 나눠 받음
+async function sbOnce(path, opt = {}){
+  const r = await fetch(`${CFG.sb.url}/rest/v1/${path}`, { ...opt, headers:{ apikey:CFG.sb.key, ...(auth && !opt.anon ? { Authorization:`Bearer ${auth.at}` } : {}), 'content-type':'application/json', ...(opt.headers||{}) } });
+  if (r.status === 401 && auth){ saveAuth(null); return sbOnce(path, opt); }
+  if (!r.ok){ const e = new Error(await r.text()); e.status = r.status; throw e; } return r.status === 201 || r.status === 204 ? null : r.json();
+}
+async function sbAll(path){   // 서버가 1회 1000행까지만 줘서 나눠 받음(첫 장이 꽉 차면 4장씩 한꺼번에)
+  const pg = o => sb(`${path}&order=id.asc&limit=1000&offset=${o}`); let out = await pg(0); if (out.length<1000) return out;
+  for (let o=1000;;o+=4000){ const bs = await Promise.all([0,1000,2000,3000].map(d=>pg(o+d))); bs.forEach(b=>out = out.concat(b)); if (bs.some(b=>b.length<1000)) return out; } }
 let M = [], R = [], MT = [], mesAt = null, PH = new Map(), PHS = new Map();
 const ctHist = new Map();
 /* 사진 캐시(IndexedDB) — 전송량(egress) 절감: 사진은 폰에 한 번만 받고, 바뀐 것만 다시 받음 */
@@ -645,28 +659,37 @@ async function loadPhotos(liveCodes){
   const map = {}, stamp = {}; next.forEach((v,k)=>{ map[k] = v; stamp[k] = nextStamp.get(k); });
   try { await idb.set('photos', { map, stamp }); } catch {}
 }
-async function load(){
-  const since = new Date(Date.now()-120*86400000).toISOString();   // 처음 로드는 최근 120일만(전송량 절감), 이후엔 증분
-  if (!R.length){ try { const cached = await idb.get('logbook'); if (Array.isArray(cached) && cached.length) R = cached.map(r=>({ ...r, _at:new Date(r.recordedAt.length<=16 ? r.recordedAt+':00+09:00' : r.recordedAt) })); } catch {} }   // 폰 캐시 먼저 → 서버에선 바뀐 것만
-  if (!PR.length){ try { const cp = await idb.get('prod'); if (Array.isArray(cp) && cp.length) PR = cp.map(p=>({ ...p, _d:new Date(p.work_date+'T00:00:00+09:00').getTime() })); } catch {} }
-  const maxUp = R.reduce((a,r)=>r.updatedAt>a?r.updatedAt:a,'');
-  const prMax = PR.reduce((a,p)=>p.updated_at>a?p.updated_at:a,'');
-  const [ms, rs, mts, prs, stds] = await Promise.all([ sb('machines_live?select=*&order=no'), R.length ? sb(`logbook?select=data&updated_at=gt.${encodeURIComponent(maxUp)}&limit=1000`) : sb(`logbook?select=data&recorded_at=gte.${encodeURIComponent(since)}&order=recorded_at.desc&limit=3000`), sb('maintenance?select=*&order=at.desc&limit=2000'), sbAll(PR.length ? `prod_history?select=id,mold,prod_qty,bad_qty,work_date,updated_at&updated_at=gt.${encodeURIComponent(prMax)}` : 'prod_history?select=id,mold,prod_qty,bad_qty,work_date,updated_at'), sb('mold_standard?select=*') ]);
-  await loadPhotos(new Set(ms.map(m=>m.item_code).filter(Boolean)));   // 방금 받은 가동현황 기준 품번만 사진 로드
-  MT = mts.map(m=>({ ...m, _at:new Date(m.at) }));
+let fresh = false;   // 이번에 연 뒤 서버에서 새 값을 받았는지
+function applyLive(ms, mts, stds){
+  if (mts) MT = mts.map(m=>({ ...m, _at:new Date(m.at) }));
+  if (stds) STD = new Map(stds.map(s=>[s.mold,s]));
   const got = new Map(ms.map(m=>[+m.no, m]));
   mesAt = ms.reduce((a,m)=>m.updated_at > a ? m.updated_at : a, '') || null;
   M = NOS.map(no => { const m = got.get(no);
     if (!m) return { no, status:'NONE', part:'', mold:'', prod:0, ng:0, target:0, ct:0, stdCt:0, worker:'', alarm:'', since:0 };
     const h = (ctHist.get(no)||[]).concat(+m.ct||0).slice(-20); ctHist.set(no,h);
     return { ...m, no, stdCt:+m.std_ct||0, ct:+m.ct||0, prod:+m.prod||0, ng:+m.ng||0, target:+m.target||0, since:new Date(m.since||m.updated_at).getTime() }; });
+}
+async function photosFromCache(){ const c = await idb.get('photos'); if (!c || PH.size) return; const live = new Set(M.map(m=>m.item_code));
+  Object.keys(c.map||{}).forEach(k=>{ if (live.has(k)){ PH.set(k, c.map[k]); PHS.set(k, c.stamp[k]); } }); }
+async function load(onCached){
+  const since = new Date(Date.now()-120*86400000).toISOString();   // 처음 로드는 최근 120일만(전송량 절감), 이후엔 증분
+  if (!R.length){ try { const cached = await idb.get('logbook'); if (Array.isArray(cached) && cached.length) R = cached.map(r=>({ ...r, _at:new Date(r.recordedAt.length<=16 ? r.recordedAt+':00+09:00' : r.recordedAt) })); } catch {} }   // 폰 캐시 먼저 → 서버에선 바뀐 것만
+  if (!PR.length){ try { const cp = await idb.get('prod'); if (Array.isArray(cp) && cp.length) PR = cp.map(p=>({ ...p, _d:new Date(p.work_date+'T00:00:00+09:00').getTime() })); } catch {} }
+  const maxUp = R.reduce((a,r)=>r.updatedAt>a?r.updatedAt:a,'');
+  const prMax = PR.reduce((a,p)=>p.updated_at>a?p.updated_at:a,'');
+  if (!M.length){ const c = await idb.get('live');   // 지난번 화면을 먼저 바로 보여주고, 새 값은 뒤에서 받음
+    if (c && Date.now()-c.at < 86400000){ applyLive(c.ms, c.mts, c.stds); await photosFromCache(); buildYields(); if (onCached) onCached(); } }
+  const soft = (p, d) => p.catch(e=>{ console.warn(e); return d; });   // 하나가 실패해도 나머지는 보여줌
+  const [ms, rs, mts, prs, stds] = await Promise.all([ sb('machines_live?select=*&order=no'), soft(R.length ? sb(`logbook?select=data&updated_at=gt.${encodeURIComponent(maxUp)}&limit=1000`) : sb(`logbook?select=data&recorded_at=gte.${encodeURIComponent(since)}&order=recorded_at.desc&limit=3000`), []), soft(sb('maintenance?select=*&order=at.desc&limit=2000'), null), soft(sbAll(PR.length ? `prod_history?select=id,mold,prod_qty,bad_qty,work_date,updated_at&updated_at=gt.${encodeURIComponent(prMax)}` : 'prod_history?select=id,mold,prod_qty,bad_qty,work_date,updated_at'), []), soft(sb('mold_standard?select=*'), null) ]);
+  applyLive(ms, mts, stds); fresh = true;
+  if (mts && stds) idb.set('live', { ms, mts, stds, at:Date.now() });
   const byId = new Map(R.map(r=>[r.id,r])); rs.forEach(x=>byId.set(x.data.id, x.data));
   R = [...byId.values()].map(r=>({ ...r, _at:new Date(r.recordedAt.length<=16 ? r.recordedAt+':00+09:00' : r.recordedAt) }));
   if (rs.length) await cacheLog();   // 새로 받은 게 있을 때만 캐시 갱신
   const pById = new Map(PR.map(p=>[p.id,p])); (prs||[]).forEach(p=>pById.set(p.id,p));
   PR = [...pById.values()].map(p=>({ ...p, _d:new Date(p.work_date+'T00:00:00+09:00').getTime() }));
   if ((prs||[]).length) await cacheProd();
-  STD = new Map((stds||[]).map(s=>[s.mold,s]));
   const miss = [...STD.values()].map(s=>s.logbook_id).filter(id=>id && !R.some(r=>r.id===id));   // 표준조건은 120일 밖이어도 항상 불러옴
   if (miss.length){ try { const ex = await sb(`logbook?select=data&id=in.(${miss.map(i=>encodeURIComponent('"'+i+'"')).join(',')})`);
     ex.forEach(x=>R.push({ ...x.data, _at:new Date(x.data.recordedAt.length<=16 ? x.data.recordedAt+':00+09:00' : x.data.recordedAt) })); } catch {} }
@@ -695,16 +718,17 @@ let PR = [], STD = new Map(), MY = new Map();   // 생산이력, 금형별 표�
 const MINVOL = 300;                              // '추천 표준' 후보가 되려면 이 생산수 이상이어야 믿을 만함
 async function cacheProd(){ try { await idb.set('prod', PR.map(({_d,...p})=>p)); } catch {} }
 function buildYields(){ MY = new Map();
-  const molds = new Set(R.map(r=>r.mold).filter(Boolean));
-  molds.forEach(mold=>{
-    const conds = R.filter(r=>r.mold===mold).sort((a,b)=>a._at-b._at); if (!conds.length) return;
-    const prods = PR.filter(p=>p.mold===mold);
+  const byR = new Map(), byP = new Map(), put = (m,k,v)=>{ const a = m.get(k); a ? a.push(v) : m.set(k,[v]); };   // 금형별로 한 번만 나눠 담음(폰에서 버벅임 줄임)
+  R.forEach(r=>{ if (r.mold) put(byR, r.mold, r); }); PR.forEach(p=>{ if (byR.has(p.mold)) put(byP, p.mold, p); });
+  byR.forEach((conds, mold)=>{
+    conds.sort((a,b)=>a._at-b._at);
+    const prods = byP.get(mold)||[];
     const by = new Map(); conds.forEach(c=>by.set(c.id,{prod:0,bad:0}));
     prods.forEach(p=>{ const end = p._d + 86399000;                 // 그 생산일(날짜)에 '그 날 끝'까지 유효하던 가장 최근 조건에 귀속
       let pick=null; for (const c of conds){ if (c._at.getTime()<=end) pick=c; else break; }
       if (pick){ const a=by.get(pick.id); a.prod+=(+p.prod_qty||0); a.bad+=(+p.bad_qty||0); } });
     let best=null, bestRate=Infinity, bestVol=0, total={prod:0,bad:0};
-    by.forEach((a,id)=>{ total.prod+=a.prod; total.bad+=a.bad; const v=a.prod+a.bad; if (v>=MINVOL){ const rate=a.bad/v;
+    by.forEach((a,id)=>{ total.prod+=a.prod; total.bad+=a.bad; const v=a.prod; if (v>=MINVOL){ const rate=a.bad/v;
       if (rate < bestRate-1e-9 || (Math.abs(rate-bestRate)<1e-9 && v>bestVol)){ bestRate=rate; bestVol=v; best=id; } } });
     MY.set(mold,{by,best,total}); });
 }
@@ -730,7 +754,7 @@ const isSlow = m => m.status==='RUN' && m.stdCt>0 && m.ct > m.stdCt*1.05;
 const noRec = m => m.mold && !lastRec(m.no, m.mold);
 const test = { all:()=>true, run:m=>m.status==='RUN', stop:m=>m.status!=='RUN'&&m.status!=='NONE', bad:isBad, slow:isSlow, norec:noRec };
 const CHIPC = { stop:'r', bad:'r', slow:'y', norec:'y' };
-function setMes(){ const t = mesAt ? `MES ${fmt(new Date(mesAt))} 기준` : 'MES 연결 대기'; $('mesAt').textContent = t; $('mesChip').classList.toggle('off', !mesAt); $('mesAt2').textContent = mesAt ? fmt(new Date(mesAt)) : '연결 대기'; }
+function setMes(){ const t = mesAt && !fresh ? `${fmt(new Date(mesAt))} 화면 · 새로 받는 중` : mesAt ? `MES ${fmt(new Date(mesAt))} 기준` : 'MES 연결 대기'; $('mesAt').textContent = t; $('mesChip').classList.toggle('off', !mesAt); $('mesAt2').textContent = mesAt ? fmt(new Date(mesAt)) : '연결 대기'; }
 function sideCounts(){
   const sq = (k,t,n,red) => `<a class="sub" href="#${k}">${t} <em class="${red&&n?'red':''}">${n}</em></a>`;
   $('sq-m').innerHTML = [['bad','불량 알림',1],['run','가동 중',0],['stop','비가동 중',1],['norec','현재 금형 기록 없음',1]].map(([k,t,r])=>sq('m-'+k,t,M.filter(test[k]).length,r)).join('');
@@ -753,7 +777,7 @@ function ngTile(label, r){   // 불량률 칸 색 강조: 2% 미만 초록 · 3%
   return `<div class="td" style="${c?`background:${c[0]};box-shadow:inset 0 0 0 2px ${c[2]};border-radius:8px`:''}"><span class="l" style="${c?`color:${c[1]};font-weight:800`:''}">${label}${c?` · ${L(c[3])}`:''}</span><span class="v" style="${c?`color:${c[1]};font-size:1.9rem`:''}">${r!=null?r.toFixed(2):'-'}<small>%</small></span></div>`;
 }
 /* ---------- 실시간 알림 (12/21) ---------- */
-function staleMsg(){ const h = t => (Date.now()-new Date(t))/3600000, pm = PR.reduce((a,p)=>p.updated_at>a?p.updated_at:a,'');
+function staleMsg(){ if (!fresh) return ''; const h = t => (Date.now()-new Date(t))/3600000, pm = PR.reduce((a,p)=>p.updated_at>a?p.updated_at:a,'');
   if (mesAt && h(mesAt)>0.75) return `MES 현황이 ${h(mesAt)<2?Math.round(h(mesAt)*60)+'분':Math.floor(h(mesAt))+'시간'}째 안 들어와요 (사무실 PC 확인)`;
   if (pm && h(pm)>3) return `생산이력이 ${Math.floor(h(pm))}시간째 멈춤 — 주간 불량률이 옛날 숫자예요`; return ''; }
 function feedHtml(){
@@ -870,10 +894,10 @@ function renderList(){ setTab();
       const byMold = new Map();
       stats.forEach(({r,cs})=>{ const mk=r.mold||'(미입력)'; const a=byMold.get(mk)||{prod:0,bad:0}; a.prod+=cs.prod; a.bad+=cs.bad; byMold.set(mk,a); });
       let tp=0,tb=0; byMold.forEach(a=>{tp+=a.prod;tb+=a.bad;});
-      const ovng = (tp+tb)>0 ? tb/(tp+tb)*100 : 0; const og=tgrd(ovng);
-      const moldRows = [...byMold.entries()].filter(([,a])=>(a.prod+a.bad)>=MINVOL).sort((a,b)=>(b[1].prod+b[1].bad)-(a[1].prod+a[1].bad))
-        .map(([mold,a])=>{ const vol=a.prod+a.bad,ng=a.bad/vol*100,g=tgrd(ng); return `<div class="tc-row"><span>${esc(mold)}</span><span>${ng.toFixed(1)}%</span><span class="rgrade ${g.cls}">${g.label}</span><span class="tc-vol">${vol.toLocaleString()}</span></div>`; }).join('');
-      techHtml = `<div class="techcap"><div class="tc-head"><span class="tc-name">${esc(w)}</span> 기사 능력치<span class="rgrade ${og.cls}" style="margin-left:8px">${og.label}</span><small style="margin-left:8px;color:var(--mut)">전체 불량률 ${ovng.toFixed(1)}% · 생산 ${(tp+tb).toLocaleString()}</small></div>${moldRows?`<div class="tc-table">${moldRows}</div>`:''}</div>`;
+      const ovng = tp>0 ? tb/tp*100 : 0; const og=tgrd(ovng);
+      const moldRows = [...byMold.entries()].filter(([,a])=>a.prod>=MINVOL).sort((a,b)=>b[1].prod-a[1].prod)
+        .map(([mold,a])=>{ const vol=a.prod,ng=a.bad/vol*100,g=tgrd(ng); return `<div class="tc-row"><span>${esc(mold)}</span><span>${ng.toFixed(1)}%</span><span class="rgrade ${g.cls}">${g.label}</span><span class="tc-vol">${vol.toLocaleString()}</span></div>`; }).join('');
+      techHtml = `<div class="techcap"><div class="tc-head"><span class="tc-name">${esc(w)}</span> 기사 능력치<span class="rgrade ${og.cls}" style="margin-left:8px">${og.label}</span><small style="margin-left:8px;color:var(--mut)">전체 불량률 ${ovng.toFixed(1)}% · 생산 ${tp.toLocaleString()}</small></div>${moldRows?`<div class="tc-table">${moldRows}</div>`:''}</div>`;
     } else if (tr.length) {
       techHtml = `<div class="techcap"><div class="tc-head"><span class="tc-name">${esc(w)}</span> 기사 능력치 <small style="color:var(--mut)">생산 데이터 부족 (${MINVOL}개 미만)</small></div></div>`;
     }
@@ -975,7 +999,7 @@ function renderGroup(kind){
     const stats = R.filter(x=>x.technician===w).map(x=>condStat(x)).filter(cs=>cs&&cs.vol>=MINVOL);
     if (!stats.length) return '';
     let tp=0,tb=0; stats.forEach(cs=>{tp+=cs.prod;tb+=cs.bad;});
-    const ng=(tp+tb)>0?tb/(tp+tb)*100:0; const g=tgrd4(ng);
+    const ng=tp>0?tb/tp*100:0; const g=tgrd4(ng);
     return `<span class="rgrade ${g.cls}" style="margin-left:6px">${g.label} ${ng.toFixed(1)}%</span>`; };
   const q = ($('gq').value||'').trim().toUpperCase(), qd = q.replace(/[^0-9]/g,'');
   $('gq').placeholder = kind==='engineers' ? '기사 이름 검색' : '금형번호·제품명 검색 (숫자만 쳐도 됨)';
@@ -1004,7 +1028,8 @@ function pgrid(vals = {}){
     + `<div class="prow"><div class="pk">조건 추가<span>Thêm mục</span></div><div class="stg" style="display:block"><button type="button" class="btn sm" data-additem>+ 새 항목 추가 (어떤 조건이든)</button></div></div>`;
 }
 function mesInfo(){
-  const m = M.find(x=>x.no==$('fno').value);
+  const m = fresh ? M.find(x=>x.no==$('fno').value) : null;   // 저장해 둔 옛 화면 값으로는 자동 입력 안 함
+  if (!fresh && busy){ $('fmes').innerHTML = '<span class="h">MES 현재값을 받는 중…</span>'; return; }
   if (m && m.status!=='NONE'){ $('fmes').innerHTML = `<span class="h">MES 자동 입력 · ${m.no}호기 현재</span><span>제품<b>${esc(m.part)}</b></span><span>금형<b>${esc(m.mold)}</b></span><span>불량률<b>${ngRate(m).toFixed(2)}%</b></span><span>C/T<b>${m.ct||'-'}s / ${m.stdCt||'-'}s</b></span>`;
     if (!$('fmold').value) $('fmold').value = m.mold||''; if (!$('fprod').value) $('fprod').value = m.part||''; }
   else { const lr = lastRec(+$('fno').value); $('fmes').innerHTML = `<span class="h">MES 연결 전이라 마지막 기록의 금형·제품을 채웁니다</span>`;
@@ -1474,8 +1499,9 @@ document.addEventListener('click', e=>{
   else if (t.dataset.copy){ pre = { copy:t.dataset.copy }; }
   else if (t.dataset.gk){ fillSel(); lf.p = 'all'; ['lno','lw','ls','lk'].forEach(id=>$(id).value=''); $('lq').value = ''; if (t.dataset.gk==='technician') $('lw').value = t.dataset.gv; else $('lq').value = t.dataset.gv; }
 });
-$('mq').addEventListener('input', renderMachines);
-['lq','lno','lw','ls','lk','lsort'].forEach(id=>$(id).addEventListener('input', renderList));
+const later = (f, ms=160) => { let t; return () => { clearTimeout(t); t = setTimeout(f, ms); }; };   // 글자마다 다시 그리지 않고 잠깐 멈추면 그림
+$('mq').addEventListener('input', later(renderMachines));
+$('lq').addEventListener('input', later(renderList)); ['lno','lw','ls','lk','lsort'].forEach(id=>$(id).addEventListener('input', renderList));
 $('refresh').addEventListener('click', refresh);
 function admLabel(){ $('adm').textContent = auth ? (lang==='vi'?`Đăng xuất (${auth.user})`:`관리자 로그아웃 (${auth.user})`) : L('관리자 로그인'); updateStockNav(); }
 $('adm').addEventListener('click', e=>{ e.preventDefault(); if (auth){ saveAuth(null); admLabel(); route(); } else $('login').hidden = false; });
@@ -1511,13 +1537,25 @@ document.addEventListener('click', async e=>{ if (!e.target.closest('[data-alarm
   else { localStorage.setItem('f3alarm','1'); beep(); if ('Notification' in window && Notification.permission==='default') { try { await Notification.requestPermission(); } catch {} }
     ALM = {}; checkAlarm(); }
   $('feed').innerHTML = feedHtml(); });
-async function refresh(){
-  try { await load(); checkAlarm(); const v = location.hash.slice(1); if (!['new','lens','maint'].includes(v)) route(); else { renderMachinesSilently(); if(v==='maint') renderMaint(); } }
-  catch(err){ $('mesAt').textContent = '연결 실패 · 재시도 중'; $('mesChip').classList.add('off'); console.error(err); }
+const SOFT = ['new','lens','maint','find'];   // 입력 중일 수 있는 화면은 새로고침 때 다시 그리지 않음
+let busy = null, reT = 0, lastTry = 0, booted = false, lastSig = '';
+const sigOf = () => [mesAt, fresh, M.map(m=>m.status+m.prod+'.'+m.ng).join(), R.length, R.reduce((a,r)=>r.updatedAt>a?r.updatedAt:a,''), MT.length, STD.size, PR.length, [...PHS].join(), new Date().toDateString(), Math.floor(Date.now()/1800000)].join('|');
+function draw(cached){
+  const v = location.hash.slice(1);
+  if (SOFT.includes(v)){ if (!booted){ if (cached) return; booted = true; route(); } else { setMes(); if (v==='maint') renderMaint(); if (v==='new' && !recEdit && $('fno').value && !$('fmold').value) mesInfo(); } return; }
+  const sig = sigOf(); if (booted && sig===lastSig){ setMes(); return; }   // 바뀐 게 없으면 화면을 안 건드림(깜빡임·스크롤 튐 방지)
+  const ae = document.activeElement; if (booted && v && v!=='machines' && ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)){ setMes(); lastSig = ''; return; }
+  const y = scrollY; lastSig = sig; booted = true; route(); if (Math.abs(scrollY-y)>1) scrollTo(0,y);
 }
-function renderMachinesSilently(){ setMes(); }
+function refresh(){ if (busy) return busy; lastTry = Date.now();
+  return busy = (async()=>{
+    try { await load(()=>draw(true)); checkAlarm(); draw(); await loadPhotos(new Set(M.map(m=>m.item_code).filter(Boolean))); draw(); }
+    catch(err){ $('mesAt').textContent = mesAt ? `연결 끊김 · ${fmt(new Date(mesAt))} 화면` : '연결 실패 · 재시도 중'; $('mesChip').classList.add('off'); console.error(err); clearTimeout(reT); reT = setTimeout(refresh, 20000); }
+    finally { busy = null; } })(); }
+document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && Date.now()-lastTry>60000) refresh(); });   // 폰을 다시 켜면 바로 최신으로
+addEventListener('online', ()=>refresh());
 applyStatic();   // 저장된 언어로 정적 라벨·토글 초기화
-refresh().then(()=>{ if (['#new','#lens','#maint'].includes(location.hash)) route(); });
+refresh().then(()=>{ if (!booted){ booted = true; route(); } });
 setInterval(refresh, CFG.pollSec*1000);
 }
 
