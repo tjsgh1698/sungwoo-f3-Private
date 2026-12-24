@@ -322,7 +322,7 @@ select,input,textarea{border-radius:10px;background:#fff}
 .prog{display:flex;flex-direction:column;gap:5px;margin:2px 0}
 .prog .row{display:flex;justify-content:space-between;font-size:.78rem;color:var(--mut)}.prog .row b{color:var(--ink);font-size:.84rem}
 .prog .t{height:7px;border-radius:4px;background:var(--line2);overflow:hidden}.prog .t i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#2c3542,#4b5666)}
-.lr{display:flex;gap:6px}.lr div{flex:1;min-width:0;background:var(--line2);border-radius:8px;padding:6px 10px}.lr p{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 6px}.lr span{font-size:.72rem;color:var(--mut);font-weight:600;white-space:nowrap}.lr i{font-style:normal;font-weight:800;color:var(--ink)}.lr b{font-size:1.02rem;font-weight:800}.lr em{font-style:normal;font-size:.84rem;font-weight:800;color:#11803b}.lr .hi em,.lr .hi span{color:#c62828}
+.lr{display:flex;align-items:baseline;gap:14px;font-size:.78rem;color:var(--mut)}.lr b{font-size:.92rem;font-weight:800;color:var(--ink)}.lr i{font-style:normal;font-size:.74rem;font-weight:700;color:var(--mut);margin-right:5px}
 .met{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line2);padding-top:9px;margin-top:2px}
 .met div{display:flex;flex-direction:column;gap:2px}.met div+div{padding-left:12px;border-left:1px solid var(--line2)}
 .met span{font-size:.72rem;color:var(--mut);font-weight:600}.met b{font-size:1.05rem;font-weight:800}
@@ -554,7 +554,7 @@ const VI = {
   '전체':'Tất cả','가동 중':'Đang chạy','비가동 중':'Dừng','불량 알림':'Cảnh báo lỗi','C/T 느림':'C/T chậm','현재 금형 조건 기록 없음':'Chưa có thông số khuôn',
   '간단히':'Gọn','자세히':'Chi tiết',
   '금형 정보 없음':'Chưa có khuôn','작업자':'Người vận hành','주간':'Ca ngày','야간':'Ca đêm','제품 정보 없음':'Chưa có sản phẩm','코팅품 · 흡착패드 확인':'Hàng phủ · Kiểm tra pad hút',
-  '지시':'Lệnh SX','양품':'Hàng tốt','합계':'tổng','불량':'Lỗi','효율':'Hiệu suất',
+  '지시':'Lệnh SX','양품':'Hàng tốt','불량':'Lỗi','효율':'Hiệu suất',
   '이 금형 기록':'Bản ghi khuôn này','기록':'Bản ghi','흡착패드 교체':'Thay pad hút','금형 세척':'Vệ sinh khuôn','기타 정비':'Bảo trì khác','기록 없음':'Chưa có','초과':'Quá hạn',
   'MES 연결 전':'Chưa kết nối MES','조건 기록 없음':'Chưa có thông số','기사 미상':'KTV ?','이 금형 조건 미등록':'Khuôn này chưa có thông số',
   '사출기':'Máy ép','금형번호':'Mã khuôn','기사':'KTV','일시':'Thời gian','메모(선택)':'Ghi chú (tùy chọn)','종류를 누르면 바로 기록돼요':'Chọn loại để ghi ngay',
@@ -717,7 +717,6 @@ const sideEff = b => Math.max(0, b - INIT_NG);   // LH·RH는 MES에서 각각 �
 const ngAll = m => m.lr ? m.lr.reduce((a,x)=>a+x[2],0) : m.ng;        // 카드 불량 = LH+RH (12/24 사용자)
 const ngEff = m => m.lr ? m.lr.reduce((a,x)=>a+sideEff(x[2]),0) : sideEff(m.ng);
 const prodAll = m => m.lr ? m.lr.reduce((a,x)=>a+x[1]+x[2],0) : m.prod;
-const sideRate = x => x[1]+x[2] ? sideEff(x[2])/(x[1]+x[2])*100 : 0;
 const ngRate = m => prodAll(m) ? ngEff(m)/prodAll(m)*100 : 0;   // MES 생산수량 = 타수×캐비티(불량 포함) → 분모는 생산수량 그대로
 const rateGrade = (rate, hasProd) => {
   if (!hasProd) return null;
@@ -850,8 +849,8 @@ function card(m){
       ${m.status!=='RUN'&&m.alarm?`<div class="alert" style="background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c)">${esc(m.alarm)}${m.since?' · '+fmt(new Date(m.since))+(lang==='vi'?'':'부터'):''}</div>`:''}
       ${isBad(m)?`<div class="alert">${L('불량 높음 · 실불량')} ${rate.toFixed(1)}%</div>`:''}
       <div class="prog"><div class="row"><span>${L('달성')} <b>${d(m.prod.toLocaleString())}</b> / ${d(m.target.toLocaleString())}</span><b>${has&&m.target?eff+'%':'-'}</b></div><div class="t"><i style="width:${has?Math.min(100,eff):0}%"></i></div></div>
-      ${has&&m.lr?`<div class="lr">${m.lr.map(([sd,g,b])=>`<div><p><span>${sd?`<i>${sd}</i> `:''}${L('양품')}</span><b>${g.toLocaleString()}</b></p>${m.lr.length>1?(()=>{ const sr=sideRate([sd,g,b]); return `<p class="${g+b>=20&&sr>=2?'hi':''}"><span>${L('불량')} ${b.toLocaleString()}</span><em>${sr.toFixed(2)}%</em></p>`; })():''}</div>`).join('')}</div>`:''}
-      <div class="met"><div class="${ngEff(m)?'bad':''}"><span>${L('불량')}${ngAll(m)&&has?` (${L('초기')} ${ngAll(m)-ngEff(m)})`:''}</span><b>${d(ngAll(m).toLocaleString())}</b></div><div><span>${L('불량률')}${m.lr&&m.lr.length>1?` (${L('합계')})`:''}</span><b class="${isBad(m)?'red':'okc'}">${d(rate.toFixed(2)+'%')}</b></div><div><span>C/T</span><b>${has&&m.ct?m.ct+'s':'-'}${ctd!==null&&has&&m.ct?`<small class="${ctd>5?'up':'dn'}">${ctd>0?'+':''}${ctd}%</small>`:''}</b></div></div>
+      ${has&&m.lr?`<div class="lr"><span>${L('양품')}</span>${m.lr.map(([sd,g])=>`<b>${sd?`<i>${sd}</i>`:''}${g.toLocaleString()}</b>`).join('')}</div>`:''}
+      <div class="met"><div class="${ngEff(m)?'bad':''}"><span>${L('불량')}${ngAll(m)&&has?` (${L('초기')} ${ngAll(m)-ngEff(m)})`:''}</span><b>${d(ngAll(m).toLocaleString())}</b></div><div><span>${L('불량률')}</span><b class="${isBad(m)?'red':'okc'}">${d(rate.toFixed(2)+'%')}</b></div><div><span>C/T</span><b>${has&&m.ct?m.ct+'s':'-'}${ctd!==null&&has&&m.ct?`<small class="${ctd>5?'up':'dn'}">${ctd>0?'+':''}${ctd}%</small>`:''}</b></div></div>
       <div class="stats old"><div><span>${L('지시')}</span><b>${d(m.target.toLocaleString())}</b></div><div><span>${L('양품')}</span><b>${d(m.prod.toLocaleString())}</b></div><div class="${ngEff(m)?'bad':''}" title="초기허용불량 ${INIT_NG}개까지는 불량률에서 제외"><span>${L('불량')}${m.ng&&has?`<small style="font-weight:600;opacity:.7"> (${L('초기')} ${Math.min(m.ng,INIT_NG)})</small>`:''}</span><b>${d(m.ng.toLocaleString())}</b></div><div><span>C/T</span><b>${has&&m.ct?m.ct+'s':'-'}${ctd!==null?` <span class="tag ${ctd>5?'':'g'}">${ctd>0?'+':''}${ctd}%</span>`:''}</b></div></div>
       <div class="rate old"><span>${L('불량률')}</span><span class="bar2"><i class="${isBad(m)?'hi':''}" style="width:${has?Math.min(100,rate*10):0}%"></i></span><b class="${isBad(m)?'red':''}" style="${isBad(m)?'color:var(--bad)':''}">${d(rate.toFixed(2)+'%')}</b>${(()=>{const g=rateGrade(rate,has&&m.prod>=20);return g?`<span class="rgrade ${g.cls}">${g.label}</span>`:''})()}</div>
       ${(()=>{ if (m.status!=='RUN'||!mold) return ''; const r=lastMaintMold(mold,'clean'); if(!r) return ''; const dd=daysAgo(r._at), warn=CFG.cleanWarnDays&&dd>=CFG.cleanWarnDays;
