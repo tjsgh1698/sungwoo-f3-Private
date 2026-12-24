@@ -322,6 +322,7 @@ select,input,textarea{border-radius:10px;background:#fff}
 .prog{display:flex;flex-direction:column;gap:5px;margin:2px 0}
 .prog .row{display:flex;justify-content:space-between;font-size:.78rem;color:var(--mut)}.prog .row b{color:var(--ink);font-size:.84rem}
 .prog .t{height:7px;border-radius:4px;background:var(--line2);overflow:hidden}.prog .t i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#2c3542,#4b5666)}
+.lr{display:flex;gap:6px}.lr div{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 7px;background:var(--line2);border-radius:8px;padding:6px 10px}.lr span{font-size:.72rem;color:var(--mut);font-weight:600;white-space:nowrap}.lr i{font-style:normal;font-weight:800;color:var(--ink)}.lr b{font-size:1.02rem;font-weight:800}.lr small{font-size:.72rem;font-weight:700;color:#c62828;white-space:nowrap}
 .met{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line2);padding-top:9px;margin-top:2px}
 .met div{display:flex;flex-direction:column;gap:2px}.met div+div{padding-left:12px;border-left:1px solid var(--line2)}
 .met span{font-size:.72rem;color:var(--mut);font-weight:600}.met b{font-size:1.05rem;font-weight:800}
@@ -660,6 +661,20 @@ async function loadPhotos(liveCodes){
   const map = {}, stamp = {}; next.forEach((v,k)=>{ map[k] = v; stamp[k] = nextStamp.get(k); });
   try { await idb.set('photos', { map, stamp }); } catch {}
 }
+// 카드에 보이는 작업의 LH·RH 실적(mes_result, 작업지시 순번 1=LH 2=RH 9=구분 없음). MES 시각이 그대로면 다시 받지 않음
+let lrAt = '', lrMap = new Map();
+async function withLR(ms){
+  const at = ms.reduce((a,m)=>m.updated_at>a?m.updated_at:a,''), key = m => m.no+'|'+new Date(m.since).getTime();
+  if (at !== lrAt){ try {
+    const ts = [...new Set(ms.filter(m=>m.since).map(m=>new Date(m.since).toISOString().slice(0,19)+'Z'))];
+    const rows = ts.length ? await sb(`mes_result?select=id,machine,prod,bad,start_dtm,updated_at&start_dtm=in.(${ts.join(',')})&limit=300`) : [], mp = new Map();
+    for (const x of rows){ const k = x.machine+'|'+new Date(x.start_dtm).getTime(), side = {1:'LH',2:'RH'}[String(x.id).split('|')[1]]||'';
+      mp.set(k, (mp.get(k)||[]).concat([[side, Math.max(0,x.prod-x.bad), x.bad]])); }
+    mp.forEach(v=>v.sort((a,b)=>a[0]<b[0]?-1:1)); lrMap = mp; if (rows.some(x=>x.updated_at>=at)) lrAt = at;   // 업로더가 아직 안 올렸으면 다음 새로고침 때 다시
+  } catch(e){ console.warn(e); } }
+  ms.forEach(m=>{ m.lr = m.since ? lrMap.get(key(m))||null : null; });
+  return ms;
+}
 let fresh = false;   // 이번에 연 뒤 서버에서 새 값을 받았는지
 function applyLive(ms, mts, stds){
   if (mts) MT = mts.map(m=>({ ...m, _at:new Date(m.at) }));
@@ -682,7 +697,7 @@ async function load(onCached){
   if (!M.length){ const c = await idb.get('live');   // 지난번 화면을 먼저 바로 보여주고, 새 값은 뒤에서 받음
     if (c && Date.now()-c.at < 86400000){ applyLive(c.ms, c.mts, c.stds); await photosFromCache(); buildYields(); if (onCached) onCached(); } }
   const soft = (p, d) => p.catch(e=>{ console.warn(e); return d; });   // 하나가 실패해도 나머지는 보여줌
-  const [ms, rs, mts, prs, stds] = await Promise.all([ sb('machines_live?select=*&order=no'), soft(R.length ? sb(`logbook?select=data&updated_at=gt.${encodeURIComponent(maxUp)}&limit=1000`) : sb(`logbook?select=data&recorded_at=gte.${encodeURIComponent(since)}&order=recorded_at.desc&limit=3000`), []), soft(sb('maintenance?select=*&order=at.desc&limit=2000'), null), soft(sbAll(PR.length ? `prod_history?select=id,mold,prod_qty,bad_qty,work_date,updated_at&updated_at=gt.${encodeURIComponent(prMax)}` : 'prod_history?select=id,mold,prod_qty,bad_qty,work_date,updated_at'), []), soft(sb('mold_standard?select=*'), null) ]);
+  const [ms, rs, mts, prs, stds] = await Promise.all([ sb('machines_live?select=*&order=no').then(withLR), soft(R.length ? sb(`logbook?select=data&updated_at=gt.${encodeURIComponent(maxUp)}&limit=1000`) : sb(`logbook?select=data&recorded_at=gte.${encodeURIComponent(since)}&order=recorded_at.desc&limit=3000`), []), soft(sb('maintenance?select=*&order=at.desc&limit=2000'), null), soft(sbAll(PR.length ? `prod_history?select=id,mold,prod_qty,bad_qty,work_date,updated_at&updated_at=gt.${encodeURIComponent(prMax)}` : 'prod_history?select=id,mold,prod_qty,bad_qty,work_date,updated_at'), []), soft(sb('mold_standard?select=*'), null) ]);
   applyLive(ms, mts, stds); fresh = true;
   if (mts && stds) idb.set('live', { ms, mts, stds, at:Date.now() });
   const byId = new Map(R.map(r=>[r.id,r])); rs.forEach(x=>byId.set(x.data.id, x.data));
@@ -831,6 +846,7 @@ function card(m){
       ${m.status!=='RUN'&&m.alarm?`<div class="alert" style="background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c)">${esc(m.alarm)}${m.since?' · '+fmt(new Date(m.since))+(lang==='vi'?'':'부터'):''}</div>`:''}
       ${isBad(m)?`<div class="alert">${L('불량 높음 · 실불량')} ${rate.toFixed(1)}%</div>`:''}
       <div class="prog"><div class="row"><span>${L('달성')} <b>${d(m.prod.toLocaleString())}</b> / ${d(m.target.toLocaleString())}</span><b>${has&&m.target?eff+'%':'-'}</b></div><div class="t"><i style="width:${has?Math.min(100,eff):0}%"></i></div></div>
+      ${has&&m.lr?`<div class="lr">${m.lr.map(([sd,g,b])=>`<div><span>${sd?`<i>${sd}</i> `:''}${L('양품')}</span><b>${g.toLocaleString()}</b>${b?`<small>${L('불량')} ${b.toLocaleString()}</small>`:''}</div>`).join('')}</div>`:''}
       <div class="met"><div class="${ngEff(m)?'bad':''}"><span>${L('불량')}${m.ng&&has?` (${L('초기')} ${Math.min(m.ng,INIT_NG)})`:''}</span><b>${d(m.ng.toLocaleString())}</b></div><div><span>${L('불량률')}</span><b class="${isBad(m)?'red':'okc'}">${d(rate.toFixed(2)+'%')}</b></div><div><span>C/T</span><b>${has&&m.ct?m.ct+'s':'-'}${ctd!==null&&has&&m.ct?`<small class="${ctd>5?'up':'dn'}">${ctd>0?'+':''}${ctd}%</small>`:''}</b></div></div>
       <div class="stats old"><div><span>${L('지시')}</span><b>${d(m.target.toLocaleString())}</b></div><div><span>${L('양품')}</span><b>${d(m.prod.toLocaleString())}</b></div><div class="${ngEff(m)?'bad':''}" title="초기허용불량 ${INIT_NG}개까지는 불량률에서 제외"><span>${L('불량')}${m.ng&&has?`<small style="font-weight:600;opacity:.7"> (${L('초기')} ${Math.min(m.ng,INIT_NG)})</small>`:''}</span><b>${d(m.ng.toLocaleString())}</b></div><div><span>C/T</span><b>${has&&m.ct?m.ct+'s':'-'}${ctd!==null?` <span class="tag ${ctd>5?'':'g'}">${ctd>0?'+':''}${ctd}%</span>`:''}</b></div></div>
       <div class="rate old"><span>${L('불량률')}</span><span class="bar2"><i class="${isBad(m)?'hi':''}" style="width:${has?Math.min(100,rate*10):0}%"></i></span><b class="${isBad(m)?'red':''}" style="${isBad(m)?'color:var(--bad)':''}">${d(rate.toFixed(2)+'%')}</b>${(()=>{const g=rateGrade(rate,has&&m.prod>=20);return g?`<span class="rgrade ${g.cls}">${g.label}</span>`:''})()}</div>
@@ -1547,7 +1563,7 @@ function wkrHtml(w){
   return String(w).split(' · ').map(t=>{ const x = t.match(/^(주간|야간) (.+)$/), k = x?x[1]:'작업자', n = x?x[2]:t;
     return `<div class="wkr${x&&k!==now?' off':''}"><span>${L(k)}</span><b title="${esc(n)}">${esc(n)}</b></div>`; }).join('');
 }
-const sigOf = () => [mesAt, fresh, M.map(m=>m.status+m.prod+'.'+m.ng+(m.worker||'')).join(), R.length, R.reduce((a,r)=>r.updatedAt>a?r.updatedAt:a,''), MT.length, STD.size, PR.length, [...PHS].join(), new Date().toDateString(), Math.floor(Date.now()/1800000)].join('|');
+const sigOf = () => [mesAt, fresh, M.map(m=>m.status+m.prod+'.'+m.ng+(m.worker||'')+(m.lr||'')).join(), R.length, R.reduce((a,r)=>r.updatedAt>a?r.updatedAt:a,''), MT.length, STD.size, PR.length, [...PHS].join(), new Date().toDateString(), Math.floor(Date.now()/1800000)].join('|');
 function draw(cached){
   const v = location.hash.slice(1);
   if (SOFT.includes(v)){ if (!booted){ if (cached) return; booted = true; route(); } else { setMes(); if (v==='maint') renderMaint(); if (v==='new' && !recEdit && $('fno').value && !$('fmold').value) mesInfo(); } return; }
