@@ -99,6 +99,7 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 .tag.r{background:var(--bad-bg);color:var(--bad)}.tag.g{background:var(--ok-bg);color:var(--ok)}.tag.b{background:var(--pri-bg);color:var(--pri)}
 .mc-b{padding:0 12px 10px;display:flex;flex-direction:column;gap:8px;font-size:.88rem;flex:1}
 .pn{font-weight:700;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wkr{display:flex;align-items:center;gap:7px;margin-top:4px;font-size:.88rem;min-width:0}.wkr span{color:var(--mut);flex:none}.wkr b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .alert{border-radius:6px;background:var(--bad-bg);color:var(--bad);padding:4px 8px;font-size:.82rem;font-weight:700}
 .padchk{display:flex;align-items:center;gap:7px;border-radius:7px;background:var(--unk-bg);color:var(--unk);border:1px solid #f0d08a;padding:6px 9px;font-size:.84rem;font-weight:700}
 .padchk::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--unk);flex:none}
@@ -551,7 +552,7 @@ const VI = {
   '지금 가동':'Đang chạy','오늘 양품':'Hàng tốt hôm nay','불량률':'Tỷ lệ lỗi','오늘 조건 기록':'Ghi chép hôm nay','미확인 · 이상':'Chưa XN · Bất thường',
   '전체':'Tất cả','가동 중':'Đang chạy','비가동 중':'Dừng','불량 알림':'Cảnh báo lỗi','C/T 느림':'C/T chậm','현재 금형 조건 기록 없음':'Chưa có thông số khuôn',
   '간단히':'Gọn','자세히':'Chi tiết',
-  '금형 정보 없음':'Chưa có khuôn','제품 정보 없음':'Chưa có sản phẩm','코팅품 · 흡착패드 확인':'Hàng phủ · Kiểm tra pad hút',
+  '금형 정보 없음':'Chưa có khuôn','작업자':'Người vận hành','제품 정보 없음':'Chưa có sản phẩm','코팅품 · 흡착패드 확인':'Hàng phủ · Kiểm tra pad hút',
   '지시':'Lệnh SX','양품':'Hàng tốt','불량':'Lỗi','효율':'Hiệu suất',
   '이 금형 기록':'Bản ghi khuôn này','기록':'Bản ghi','흡착패드 교체':'Thay pad hút','금형 세척':'Vệ sinh khuôn','기타 정비':'Bảo trì khác','기록 없음':'Chưa có','초과':'Quá hạn',
   'MES 연결 전':'Chưa kết nối MES','조건 기록 없음':'Chưa có thông số','기사 미상':'KTV ?','이 금형 조건 미등록':'Khuôn này chưa có thông số',
@@ -823,10 +824,10 @@ function card(m){
   const prod = m.part || lr?.product || '', mold = m.mold || lr?.mold || '';
   const n = mold ? R.filter(r=>r.mold===mold).length : R.filter(r=>r.machine===m.no).length;
   return `<div class="mc" style="--c:var(${s[2]})">
-    <div class="mc-h"><span class="no">${m.no}<small>${L('호기')}</small>${TON[m.no]?`<small class="ton">${TON[m.no]}t</small>`:''}</span><span class="who"><b>${esc(mold||L('금형 정보 없음'))}</b>${mold&&isDesignated(mold)?`<span class="stdtag" title="${L('관리자 지정 표준조건 있음')}">${L('✔ 표준')}</span>`:''}${m.worker?esc(m.worker):has?'':L('MES 연결 전')}</span>
+    <div class="mc-h"><span class="no">${m.no}<small>${L('호기')}</small>${TON[m.no]?`<small class="ton">${TON[m.no]}t</small>`:''}</span><span class="who"><b>${esc(mold||L('금형 정보 없음'))}</b>${mold&&isDesignated(mold)?`<span class="stdtag" title="${L('관리자 지정 표준조건 있음')}">${L('✔ 표준')}</span>`:''}${has?'':L('MES 연결 전')}</span>
       <span class="pill ${m.status==='RUN'?'run':''}"><i></i>${S(s)}</span></div>
     <div class="mc-b">
-      <div class="pntop"><div class="pnl"><div class="pn" title="${esc(prod)}">${esc(prod||L('제품 정보 없음'))}</div>${isCoating(m)?`<div class="padchk">${L('코팅품 · 흡착패드 확인')}</div>${(()=>{ const r=lastMaintMold(mold,'pad'); if(!r) return ''; const dd=daysAgo(r._at), warn=CFG.padWarnDays&&dd>=CFG.padWarnDays; return `<div class="padwhen${warn?' warn':''}"><span>${L('흡착패드 교체')}</span><b>${fmt(r._at)}</b><em>${dd}${lang==='vi'?' '+L('일 전'):'일 전'}${warn?' · '+L('초과'):''}</em></div>`; })()}`:''}</div>${m.item_code&&PH.get(m.item_code)?`<button type="button" class="pphoto" data-ph="${esc(m.item_code)}" title="제품 사진 크게 보기"><img loading="lazy" src="${PH.get(m.item_code)}" alt="제품 사진"></button>`:''}</div>
+      <div class="pntop"><div class="pnl"><div class="pn" title="${esc(prod)}">${esc(prod||L('제품 정보 없음'))}</div>${m.worker?`<div class="wkr"><span>${L('작업자')}</span><b title="${esc(m.worker)}">${esc(m.worker)}</b></div>`:''}${isCoating(m)?`<div class="padchk">${L('코팅품 · 흡착패드 확인')}</div>${(()=>{ const r=lastMaintMold(mold,'pad'); if(!r) return ''; const dd=daysAgo(r._at), warn=CFG.padWarnDays&&dd>=CFG.padWarnDays; return `<div class="padwhen${warn?' warn':''}"><span>${L('흡착패드 교체')}</span><b>${fmt(r._at)}</b><em>${dd}${lang==='vi'?' '+L('일 전'):'일 전'}${warn?' · '+L('초과'):''}</em></div>`; })()}`:''}</div>${m.item_code&&PH.get(m.item_code)?`<button type="button" class="pphoto" data-ph="${esc(m.item_code)}" title="제품 사진 크게 보기"><img loading="lazy" src="${PH.get(m.item_code)}" alt="제품 사진"></button>`:''}</div>
       ${m.status!=='RUN'&&m.alarm?`<div class="alert" style="background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c)">${esc(m.alarm)}${m.since?' · '+fmt(new Date(m.since))+(lang==='vi'?'':'부터'):''}</div>`:''}
       ${isBad(m)?`<div class="alert">${L('불량 높음 · 실불량')} ${rate.toFixed(1)}%</div>`:''}
       <div class="prog"><div class="row"><span>${L('달성')} <b>${d(m.prod.toLocaleString())}</b> / ${d(m.target.toLocaleString())}</span><b>${has&&m.target?eff+'%':'-'}</b></div><div class="t"><i style="width:${has?Math.min(100,eff):0}%"></i></div></div>
@@ -1539,7 +1540,7 @@ document.addEventListener('click', async e=>{ if (!e.target.closest('[data-alarm
   $('feed').innerHTML = feedHtml(); });
 const SOFT = ['new','lens','maint','find'];   // 입력 중일 수 있는 화면은 새로고침 때 다시 그리지 않음
 let busy = null, reT = 0, lastTry = 0, booted = false, lastSig = '';
-const sigOf = () => [mesAt, fresh, M.map(m=>m.status+m.prod+'.'+m.ng).join(), R.length, R.reduce((a,r)=>r.updatedAt>a?r.updatedAt:a,''), MT.length, STD.size, PR.length, [...PHS].join(), new Date().toDateString(), Math.floor(Date.now()/1800000)].join('|');
+const sigOf = () => [mesAt, fresh, M.map(m=>m.status+m.prod+'.'+m.ng+(m.worker||'')).join(), R.length, R.reduce((a,r)=>r.updatedAt>a?r.updatedAt:a,''), MT.length, STD.size, PR.length, [...PHS].join(), new Date().toDateString(), Math.floor(Date.now()/1800000)].join('|');
 function draw(cached){
   const v = location.hash.slice(1);
   if (SOFT.includes(v)){ if (!booted){ if (cached) return; booted = true; route(); } else { setMes(); if (v==='maint') renderMaint(); if (v==='new' && !recEdit && $('fno').value && !$('fmold').value) mesInfo(); } return; }
