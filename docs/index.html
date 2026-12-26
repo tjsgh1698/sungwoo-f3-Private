@@ -319,6 +319,14 @@ select,input,textarea{border-radius:10px;background:#fff}
 .mc::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--c)}
 .pill{border:0;background:color-mix(in srgb,var(--c) 12%,#fff)}
 .stats.old,.rate.old{display:none}
+.hz,.td .v{white-space:nowrap}
+@media(min-width:721px){.today{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1400px){.today{grid-template-columns:minmax(0,1.5fr) repeat(5,minmax(0,1fr))}}
+@media(min-width:1400px) and (max-width:1500px){.td.hero{gap:12px}.td.hero .ring{width:56px;height:56px}.td.hero .ring::after{width:44px;height:44px;font-size:.8rem}}
+@media(max-width:720px){.today{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.td{padding:12px 14px;justify-content:center}.td .v{font-size:1.6rem!important;white-space:nowrap}.td .l{white-space:nowrap}
+.td .l{overflow:hidden;text-overflow:ellipsis}.td.hero{gap:12px;justify-content:flex-start}.td.hero .ring{width:52px;height:52px}.td.hero .ring::after{width:41px;height:41px;font-size:.78rem}.td.hero .hs{white-space:nowrap}
+.td:nth-child(2){order:2}.td:nth-child(3){order:3}.td:nth-child(4){display:flex;order:1}}   /* 폰: 가동 · 이번 주 불량률 / 오늘 양품 · 지금 불량률 */
+@media(max-width:380px){.td.hero .ring{display:none}.brand b{font-size:.78rem}.brand .logo{display:none}.feed-h{flex-wrap:wrap}}
 .prog{display:flex;flex-direction:column;gap:5px;margin:2px 0}
 .prog .row{display:flex;justify-content:space-between;font-size:.78rem;color:var(--mut)}.prog .row b{color:var(--ink);font-size:.84rem}
 .prog .t{height:7px;border-radius:4px;background:var(--line2);overflow:hidden}.prog .t i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#2c3542,#4b5666)}
@@ -352,6 +360,7 @@ select,input,textarea{border-radius:10px;background:#fff}
 .feed-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}.feed-h b{font-size:.95rem}.feed-h span{font-size:.72rem;font-weight:800;background:var(--pri-bg);color:var(--pri);border-radius:999px;padding:1px 8px}
 .feed-l{max-height:190px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));column-gap:24px}
 .feed-l div{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line2);font-size:.86rem}
+@media(max-width:720px){.feed-l{grid-template-columns:minmax(0,1fr)}.feed-h b,.feed-h span,.alm{white-space:nowrap}}
 .feed-l i{width:8px;height:8px;border-radius:50%;flex:none}.feed-l span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.feed-l small{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
 .fres{margin-top:12px}.fv{display:flex;gap:14px;align-items:center;padding:18px 20px;border-radius:14px;margin-bottom:12px}.fv>span{font-size:2rem;font-weight:900;line-height:1}.fv b{display:block;font-size:1.35rem}.fv small{display:block;font-size:.85rem;margin-top:3px;opacity:.85}
 .fv.ok{background:#eaf7ef;color:#12805c;border:1px solid #bfe5cf}.fv.no{background:#fdecec;color:#c62828;border:1px solid #f5c2c2}
@@ -550,7 +559,7 @@ const VI = {
   '사출기사가 등록한 조건 변경을 날짜·호기·기사별로 찾습니다.':'Tìm thay đổi thông số theo ngày·máy·KTV.',
   '흡착패드 교체·금형 세척을 기록하고, 사출기별로 며칠 지났는지 봅니다.':'Ghi thay pad hút·vệ sinh khuôn và xem đã bao nhiêu ngày.',
   '승인된 렌즈 외관 한도 사진입니다. 빨간 원이 불량 위치입니다.':'Ảnh giới hạn ngoại quan lens đã duyệt. Vòng đỏ là vị trí lỗi.',
-  '지금 가동':'Đang chạy','오늘 양품':'Hàng tốt hôm nay','불량률':'Tỷ lệ lỗi','오늘 조건 기록':'Ghi chép hôm nay','미확인 · 이상':'Chưa XN · Bất thường',
+  '지금 가동':'Đang chạy','오늘 양품':'Hàng tốt hôm nay','불량률':'Tỷ lệ lỗi','지금 불량률':'Lỗi hiện tại','이번 주 불량률':'Lỗi tuần này','비가동':'Dừng','오늘 조건 기록':'Ghi chép hôm nay','미확인 · 이상':'Chưa XN · Bất thường',
   '전체':'Tất cả','가동 중':'Đang chạy','비가동 중':'Dừng','불량 알림':'Cảnh báo lỗi','C/T 느림':'C/T chậm','현재 금형 조건 기록 없음':'Chưa có thông số khuôn',
   '간단히':'Gọn','자세히':'Chi tiết',
   '금형 정보 없음':'Chưa có khuôn','작업자':'Người vận hành','주간':'Ca ngày','야간':'Ca đêm','제품 정보 없음':'Chưa có sản phẩm','코팅품 · 흡착패드 확인':'Hàng phủ · Kiểm tra pad hút',
@@ -820,7 +829,7 @@ function renderMachines(){
   const rp = NOS.length ? Math.round(run/NOS.length*100) : 0, nst = M.filter(m=>m.status!=='RUN'&&m.status!=='NONE').length;
   $('today').innerHTML = `<div class="td navy hero"><span class="ring" style="--p:${rp}" data-t="${rp}%"></span><span class="hz"><span class="l">${L('지금 가동')}</span><span class="v">${run}<small>/ ${NOS.length}${L('대')}</small></span><span class="hs">${L('비가동')} ${nst}</span></span></div>
     <div class="td"><span class="l">${L('오늘 양품')}</span><span class="v">${mesAt?Math.max(0,prod-ng).toLocaleString():'-'}<small>EA</small></span></div>
-    ${ngTile(L('불량률'), mesAt&&prod ? ng/prod*100 : null)}
+    ${ngTile(L('지금 불량률'), mesAt&&prod ? ng/prod*100 : null)}
     ${weekNgCard()}
     <div class="td"><span class="l">${L('오늘 조건 기록')}</span><span class="v">${tr.length}<small>${L('건')}</small></span></div>
     <div class="td"><span class="l">${L('미확인 · 이상')}</span><span class="v">${R.filter(r=>r.status==='미확인').length}<small>· <b style="color:var(--bad)">${R.filter(r=>r.status==='이상').length}</b></small></span></div>`;
