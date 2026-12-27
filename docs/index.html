@@ -824,7 +824,7 @@ function feedHtml(){
 }
 function renderMachines(){
   setMes(); sideCounts();
-  const run = M.filter(m=>m.status==='RUN').length, prod = M.reduce((a,m)=>a+prodAll(m),0), ng = M.reduce((a,m)=>a+ngAll(m),0);   // LH+RH 합계
+  const run = M.filter(m=>m.status==='RUN').length, rec = M.filter(m=>m.since > Date.now()-3*86400000), prod = rec.reduce((a,m)=>a+prodAll(m),0), ng = rec.reduce((a,m)=>a+ngAll(m),0);   // LH+RH 합계
   const today = new Date().setHours(0,0,0,0), tr = R.filter(r=>r._at>=today);
   const rp = NOS.length ? Math.round(run/NOS.length*100) : 0, nst = M.filter(m=>m.status!=='RUN'&&m.status!=='NONE').length;
   $('today').innerHTML = `<div class="td navy hero"><span class="ring" style="--p:${rp}" data-t="${rp}%"></span><span class="hz"><span class="l">${L('지금 가동')}</span><span class="v">${run}<small>/ ${NOS.length}${L('대')}</small></span><span class="hs">${L('비가동')} ${nst}</span></span></div>
