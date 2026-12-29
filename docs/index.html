@@ -100,6 +100,7 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 .mc-b{padding:0 12px 10px;display:flex;flex-direction:column;gap:8px;font-size:.88rem;flex:1}
 .pn{font-weight:700;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wkr{display:flex;align-items:center;gap:7px;margin-top:4px;font-size:.88rem;min-width:0}.wkr span{color:var(--mut);flex:none}.wkr+.wkr{margin-top:1px}.wkr.off b{font-weight:500;color:var(--mut)}.wkr b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alert.why{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.alert.why span{font-weight:600}
 .alert{border-radius:6px;background:var(--bad-bg);color:var(--bad);padding:4px 8px;font-size:.82rem;font-weight:700}
 .padchk{display:flex;align-items:center;gap:7px;border-radius:7px;background:var(--unk-bg);color:var(--unk);border:1px solid #f0d08a;padding:6px 9px;font-size:.84rem;font-weight:700}
 .padchk::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--unk);flex:none}
@@ -562,6 +563,7 @@ const VI = {
   '지금 가동':'Đang chạy','오늘 양품':'Hàng tốt hôm nay','불량률':'Tỷ lệ lỗi','지금 불량률':'Lỗi hiện tại','이번 주 불량률':'Lỗi tuần này','비가동':'Dừng','오늘 조건 기록':'Ghi chép hôm nay','미확인 · 이상':'Chưa XN · Bất thường',
   '전체':'Tất cả','가동 중':'Đang chạy','비가동 중':'Dừng','불량 알림':'Cảnh báo lỗi','C/T 느림':'C/T chậm','현재 금형 조건 기록 없음':'Chưa có thông số khuôn',
   '간단히':'Gọn','자세히':'Chi tiết',
+  '계획정지':'Dừng theo kế hoạch','휴동설비':'Máy nghỉ','금형/지그교체':'Thay khuôn/jig','품질대응/대기':'Xử lý chất lượng','설비고장':'Hỏng máy','금형트러블':'Sự cố khuôn','자재부족':'Thiếu vật liệu','인력부족':'Thiếu người','재료교환/청소':'Đổi liệu/vệ sinh','시사출':'Ép thử','사유 미등록':'Chưa ghi lý do',
   '금형 정보 없음':'Chưa có khuôn','작업자':'Người vận hành','주간':'Ca ngày','야간':'Ca đêm','제품 정보 없음':'Chưa có sản phẩm','코팅품 · 흡착패드 확인':'Hàng phủ · Kiểm tra pad hút',
   '지시':'Lệnh SX','양품':'Hàng tốt','불량':'Lỗi','효율':'Hiệu suất',
   '이 금형 기록':'Bản ghi khuôn này','기록':'Bản ghi','흡착패드 교체':'Thay pad hút','금형 세척':'Vệ sinh khuôn','기타 정비':'Bảo trì khác','기록 없음':'Chưa có','초과':'Quá hạn',
@@ -813,7 +815,7 @@ function feedHtml(){
   const ev = [], now = Date.now(), today = new Date().setHours(0,0,0,0);
   M.forEach(m=>{ if (DORMANT.has(m.no)) return;
     if (m.status==='RUN' && isBad(m)) ev.push({t:mesAt?+new Date(mesAt):now, c:'var(--bad)', s:`<b>${m.no}호기</b> 불량률 ${ngRate(m).toFixed(1)}% · ${esc(m.part||'')}`, k:'bad', pr:1});
-    if (m.status!=='RUN' && m.status!=='NONE' && m.status!=='PLAN'){ const st = ST[m.status]||ST.STOP; ev.push({t:m.since||now, c:`var(${st[2]})`, s:`<b>${m.no}호기</b> ${S(st)}${m.alarm&&m.alarm!==S(st)?' · '+esc(m.alarm):''}`, pr:3}); }
+    if (m.status!=='RUN' && m.status!=='NONE' && m.status!=='PLAN'){ const st = ST[m.status]||ST.STOP; ev.push({t:m.since||now, c:`var(${st[2]})`, s:`<b>${m.no}호기</b> ${S(st)}${stopWhy(m)?' · '+esc(L(stopWhy(m).n)):''}`, pr:3}); }
     if (m.status==='RUN' && m.mold){ const r = lastMaintMold(m.mold,'pad'); if (isCoating(m) && r && CFG.padWarnDays && daysAgo(r._at)>=CFG.padWarnDays) ev.push({t:today, c:'var(--bad)', s:`<b>${m.no}호기</b> 흡착패드 교체 ${daysAgo(r._at)}일 지남`, day:1, pr:4});
       const c = lastMaintMold(m.mold,'clean'); if (c && CFG.cleanWarnDays && daysAgo(c._at)>=CFG.cleanWarnDays) ev.push({t:today, c:'var(--unk)', s:`<b>${m.no}호기</b> 금형 세척 ${daysAgo(c._at)}일 지남`, day:1, pr:4}); } });
   R.filter(r=>r._at>=today).forEach(r=>ev.push({t:+r._at, c:'var(--ok)', s:`<b>${r.machine}호기</b> 조건 기록 등록 · ${esc(r.technician||'')}${r.status==='이상'?' · <span style="color:var(--bad)">이상</span>':''}`, pr:r.status==='이상'?2:5}));
@@ -844,6 +846,9 @@ function renderMachines(){
     return `<section class="lane"><div class="lane-h"><b>${t}</b><span>${sub} · 가동 ${all.filter(m=>m.status==='RUN').length}/${all.length}</span><span class="dots">${all.map(m=>`<i style="--c:var(${(ST[m.status]||ST.STOP)[2]})" title="${m.no}호기 ${(ST[m.status]||ST.STOP)[0]}"></i>`).join('')}</span></div><div class="board">${ms.map(card).join('')}</div></section>`; }).join('')
     : `<div class="empty">${lang==='vi'?'Không có máy phù hợp':'조건에 맞는 사출기가 없습니다'}</div>`;
 }
+// 비가동 유형: 업로더가 MES 비가동 등록에서 '사유@시작시각'으로 넣음
+const stopWhy = m => { if (m.status==='RUN' || !m.alarm) return null; const [n, t] = String(m.alarm).split('@'), at = t ? new Date(t) : null;
+  return { n, at: at && !isNaN(at) ? at : null, c: /계획정지|휴동/.test(n) ? '--stop' : /금형\/지그교체/.test(n) ? '--mold' : /미등록/.test(n) ? '--unk' : '--alarm' }; };
 function card(m){
   const s = ST[m.status] || ST.STOP, lr = lastRec(m.no, m.mold) || lastRec(m.no), cur = m.mold ? lastRec(m.no, m.mold) : lr;
   const has = m.status !== 'NONE', eff = m.target ? Math.round(m.prod/m.target*100) : 0, rate = ngRate(m), d = v => has ? v : '-';
@@ -855,7 +860,7 @@ function card(m){
       <span class="pill ${m.status==='RUN'?'run':''}"><i></i>${S(s)}</span></div>
     <div class="mc-b">
       <div class="pntop"><div class="pnl"><div class="pn" title="${esc(prod)}">${esc(prod||L('제품 정보 없음'))}</div>${wkrHtml(m.worker)}${isCoating(m)?`<div class="padchk">${L('코팅품 · 흡착패드 확인')}</div>${(()=>{ const r=lastMaintMold(mold,'pad'); if(!r) return ''; const dd=daysAgo(r._at), warn=CFG.padWarnDays&&dd>=CFG.padWarnDays; return `<div class="padwhen${warn?' warn':''}"><span>${L('흡착패드 교체')}</span><b>${fmt(r._at)}</b><em>${dd}${lang==='vi'?' '+L('일 전'):'일 전'}${warn?' · '+L('초과'):''}</em></div>`; })()}`:''}</div>${m.item_code&&PH.get(m.item_code)?`<button type="button" class="pphoto" data-ph="${esc(m.item_code)}" title="제품 사진 크게 보기"><img loading="lazy" src="${PH.get(m.item_code)}" alt="제품 사진"></button>`:''}</div>
-      ${m.status!=='RUN'&&m.alarm?`<div class="alert" style="background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c)">${esc(m.alarm)}${m.since?' · '+fmt(new Date(m.since))+(lang==='vi'?'':'부터'):''}</div>`:''}
+      ${(()=>{ const w=stopWhy(m); return w?`<div class="alert why" style="background:color-mix(in srgb,var(${w.c}) 12%,#fff);color:var(${w.c})"><b>${esc(L(w.n))}</b>${w.at?`<span>${fmt(w.at)}${lang==='vi'?'':'부터'}</span>`:''}</div>`:''; })()}
       ${isBad(m)?`<div class="alert">${L('불량 높음 · 실불량')} ${rate.toFixed(1)}%</div>`:''}
       <div class="prog"><div class="row"><span>${L('달성')} <b>${d(m.prod.toLocaleString())}</b> / ${d(m.target.toLocaleString())}</span><b>${has&&m.target?eff+'%':'-'}</b></div><div class="t"><i style="width:${has?Math.min(100,eff):0}%"></i></div></div>
       ${has&&m.lr?`<div class="lr"><span>${L('양품')}</span>${m.lr.map(([sd,g])=>`<b>${sd?`<i>${sd}</i>`:''}${g.toLocaleString()}</b>`).join('')}</div>`:''}
