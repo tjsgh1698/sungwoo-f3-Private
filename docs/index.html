@@ -364,6 +364,7 @@ select,input,textarea{border-radius:10px;background:#fff}
 .feed-l div{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line2);font-size:.86rem}
 @media(max-width:720px){.feed-l{grid-template-columns:minmax(0,1fr)}.feed-h b,.feed-h span,.alm{white-space:nowrap}}
 .feed-l i{width:8px;height:8px;border-radius:50%;flex:none}.feed-l span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.feed-l small{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.duo{display:inline-flex;gap:4px;padding:4px;margin-bottom:14px;border-radius:12px;background:var(--line2)}.duo[hidden]{display:none}.duo a{padding:9px 20px;border-radius:9px;font-weight:700;color:var(--mut);text-decoration:none}.duo a.on{background:#fff;color:var(--bad);box-shadow:var(--sh)}
 .dh{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:4px 0 12px}.dh b{font-size:1.2rem}.dh span{color:var(--mut);font-size:.85rem}
 .dl{list-style:none;margin:0 0 16px;padding:0;background:#fff;border-radius:14px;box-shadow:var(--sh);overflow:hidden}.dl>li{padding:12px 16px;border-top:1px solid var(--line2)}.dl>li:first-child{border-top:0}
 .dt{display:grid;grid-template-columns:minmax(84px,130px) 1fr auto auto;gap:4px 12px;align-items:center}.dt>b{font-size:1rem}.dt .bar3{height:8px;border-radius:4px;background:var(--line2);overflow:hidden}.dt .bar3 i{display:block;height:100%;border-radius:4px;background:var(--bad)}.dt .q{font-weight:800;text-align:right;min-width:62px}@media(max-width:720px){.dt{grid-template-columns:1fr auto auto}.dt .bar3{grid-column:1/-1;order:5}.dt small{order:6}}
@@ -390,7 +391,7 @@ select,input,textarea{border-radius:10px;background:#fff}
     <a href="#engineers" data-v="engineers" data-t="기사별 기록">기사별 기록</a>
     <a href="#molds" data-v="molds" data-t="동일 금형">동일 금형</a>
     <a href="#find" data-v="find" data-t="품번 조회">품번 조회</a>
-    <a href="#defect" data-v="defect" data-t="불량 이력">불량 이력</a>
+    <a href="#defect" data-v="defect" data-t="불량 유형">불량 유형</a>
     <a href="#lens" data-v="lens" data-t="렌즈 한도기준">렌즈 한도기준</a>
     <a href="#stock" data-v="stock" id="nav-stock" style="display:none">재고 현황</a>
   </nav>
@@ -406,7 +407,7 @@ select,input,textarea{border-radius:10px;background:#fff}
     <div class="nsec"><a class="nsec-t" href="#engineers" data-v="engineers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span data-t="사출기사별 기록">사출기사별 기록</span></a></div>
     <div class="nsec"><a class="nsec-t" href="#molds" data-v="molds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg><span data-t="동일 금형 기록">동일 금형 기록</span></a></div>
     <div class="nsec"><a class="nsec-t" href="#find" data-v="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span data-t="품번 조회 (우리 제품?)">품번 조회 (우리 제품?)</span></a></div>
-    <div class="nsec"><a class="nsec-t" href="#defect" data-v="defect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/></svg><span data-t="불량 이력">불량 이력</span></a></div>
+    <div class="nsec"><a class="nsec-t" href="#defect" data-v="defect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/></svg><span data-t="불량 유형">불량 유형</span></a></div>
     <div class="nsec"><a class="nsec-t" href="#lens" data-v="lens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span data-t="렌즈 한도기준">렌즈 한도기준</span></a><div id="sq-lens"></div></div>
     <div class="nsec" id="nsec-stock" style="display:none"><a class="nsec-t" href="#stock" data-v="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg><span>재고 현황</span></a></div>
     <div class="side-foot">기록은 바로 반영 · MES 숫자는 10분마다 갱신<br><a href="#" id="adm" data-t="관리자 로그인">관리자 로그인</a></div>
@@ -448,7 +449,8 @@ select,input,textarea{border-radius:10px;background:#fff}
     </section>
 
     <section id="v-defect" hidden>
-      <div class="ph"><div class="ph-t"><h1 data-t="불량 이력">불량 이력</h1><p data-t="제품을 치면 올해 나온 불량 유형이 보이고, 불량마다 메모를 남길 수 있어요.">제품을 치면 올해 나온 불량 유형이 보이고, 불량마다 메모를 남길 수 있어요.</p></div></div>
+      <div class="duo" hidden><a href="#lens" data-duo="lens" data-t="한도 받은 불량">한도 받은 불량</a><a href="#defect" data-duo="defect" data-t="불량 유형">불량 유형</a></div>
+      <div class="ph"><div class="ph-t"><h1 data-t="불량 유형">불량 유형</h1><p data-t="제품을 치면 올해 나온 불량 유형이 보이고, 불량마다 메모를 남길 수 있어요.">제품을 치면 올해 나온 불량 유형이 보이고, 불량마다 메모를 남길 수 있어요.</p></div></div>
       <input id="dq" class="gq" type="search" placeholder="제품명·품번·금형번호 (예: LX3 R/RR · 2941)" autocomplete="off">
       <div id="dres" class="fres"></div>
     </section>
@@ -473,6 +475,7 @@ select,input,textarea{border-radius:10px;background:#fff}
     </section>
 
     <section id="v-lens" hidden>
+      <div class="duo" hidden><a href="#lens" data-duo="lens" data-t="한도 받은 불량">한도 받은 불량</a><a href="#defect" data-duo="defect" data-t="불량 유형">불량 유형</a></div>
       <div class="ph"><div class="ph-t"><h1 data-t="렌즈 한도기준">렌즈 한도기준</h1><p data-t="승인된 렌즈 외관 한도 사진입니다. 빨간 원이 불량 위치입니다.">승인된 렌즈 외관 한도 사진입니다. 빨간 원이 불량 위치입니다.</p></div><button class="btn pri" id="lnew" data-t="+ 한도 등록">+ 한도 등록</button></div>
       <div id="lensLock" class="lock-in" hidden>
         <div class="lock-card"><div class="lock-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg></div><b data-t="관리자 전용">관리자 전용</b><p data-t="렌즈 한도기준은 관리자 로그인 후에만 볼 수 있어요.">렌즈 한도기준은 관리자 로그인 후에만 볼 수 있어요.</p>
@@ -579,7 +582,7 @@ const VI = {
   '지금 가동':'Đang chạy','오늘 양품':'Hàng tốt hôm nay','불량률':'Tỷ lệ lỗi','지금 불량률':'Lỗi hiện tại','이번 주 불량률':'Lỗi tuần này','비가동':'Dừng','오늘 조건 기록':'Ghi chép hôm nay','미확인 · 이상':'Chưa XN · Bất thường',
   '전체':'Tất cả','가동 중':'Đang chạy','비가동 중':'Dừng','불량 알림':'Cảnh báo lỗi','C/T 느림':'C/T chậm','현재 금형 조건 기록 없음':'Chưa có thông số khuôn',
   '간단히':'Gọn','자세히':'Chi tiết',
-  '불량 이력':'Lịch sử lỗi','제품을 치면 올해 나온 불량 유형이 보이고, 불량마다 메모를 남길 수 있어요.':'Nhập sản phẩm để xem các loại lỗi trong năm và ghi chú cho từng lỗi.',
+  '불량 유형':'Các loại lỗi','한도 받은 불량':'Lỗi có giới hạn','제품을 치면 올해 나온 불량 유형이 보이고, 불량마다 메모를 남길 수 있어요.':'Nhập sản phẩm để xem các loại lỗi trong năm và ghi chú cho từng lỗi.',
   '계획정지':'Dừng theo kế hoạch','휴동설비':'Máy nghỉ','금형/지그교체':'Thay khuôn/jig','품질대응/대기':'Xử lý chất lượng','설비고장':'Hỏng máy','금형트러블':'Sự cố khuôn','자재부족':'Thiếu vật liệu','인력부족':'Thiếu người','재료교환/청소':'Đổi liệu/vệ sinh','시사출':'Ép thử',
   '금형 정보 없음':'Chưa có khuôn','작업자':'Người vận hành','주간':'Ca ngày','야간':'Ca đêm','제품 정보 없음':'Chưa có sản phẩm','코팅품 · 흡착패드 확인':'Hàng phủ · Kiểm tra pad hút',
   '지시':'Lệnh SX','양품':'Hàng tốt','불량':'Lỗi','효율':'Hiệu suất',
@@ -1414,6 +1417,8 @@ function updateStockNav(){
   if(ne)ne.style.display='none';
   if(ns)ns.style.display='none';   // 재고 메뉴 제거(12/18 사용자)
   document.querySelectorAll('a[data-v="lens"]').forEach(a=>{ (a.closest('.nsec')||a).style.display=auth?'':'none'; });   // 렌즈 한도기준: 관리자 로그인 시에만 메뉴 노출
+  document.querySelectorAll('a[data-v="defect"]').forEach(a=>{ (a.closest('.nsec')||a).style.display=auth?'none':''; });   // 관리자는 렌즈 한도기준 안에서 탭으로, 로그인 전에는 불량 이력만 따로
+  document.querySelectorAll('.duo').forEach(d=>{ d.hidden = !auth; });
 }
 
 /* ---------- 정비 이력 (흡착패드·금형세척) ---------- */
@@ -1477,7 +1482,7 @@ function route(){
   if (h.startsWith('l-')){ const k = h.slice(2); fillSel(); ['lno','lw','ls','lk'].forEach(id=>$(id).value=''); $('lq').value=''; lf.p = k==='today' ? '1' : 'all'; if (k==='un') $('ls').value='미확인'; if (k==='ng') $('ls').value='이상'; lstd = k==='std'; history.replaceState(null,'','#list'); h = 'list'; }
   const v = VIEWS.includes(h) ? h : 'machines';
   $('v-machines').hidden = v!=='machines'; $('v-list').hidden = v!=='list'; $('v-group').hidden = !['engineers','molds'].includes(v); $('v-new').hidden = v!=='new'; $('v-lens').hidden = v!=='lens'; $('v-maint').hidden = v!=='maint'; $('v-stock').hidden = v!=='stock'; $('v-find').hidden = v!=='find'; $('v-defect').hidden = v!=='defect';
-  document.querySelectorAll('[data-v]').forEach(a=>a.classList.toggle('on', a.dataset.v===v)); sideCounts();
+  document.querySelectorAll('[data-v]').forEach(a=>a.classList.toggle('on', a.dataset.v===v || (auth && v==='defect' && a.dataset.v==='lens'))); document.querySelectorAll('[data-duo]').forEach(a=>a.classList.toggle('on', a.dataset.duo===v)); sideCounts();
   if (v==='machines') renderMachines();
   if (v==='list'){ fillSel(); renderList(); }
   if (v==='engineers'||v==='molds') renderGroup(v);
