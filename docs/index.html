@@ -100,7 +100,7 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 .mc-b{padding:0 12px 10px;display:flex;flex-direction:column;gap:8px;font-size:.88rem;flex:1}
 .pn{font-weight:700;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wkr{display:flex;align-items:center;gap:7px;margin-top:4px;font-size:.88rem;min-width:0}.wkr span{color:var(--mut);flex:none}.wkr+.wkr{margin-top:1px}.wkr.off b{font-weight:500;color:var(--mut)}.wkr b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.alert.why{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.alert.why span{font-weight:600}
+.why{font-size:.8rem;font-weight:600;color:var(--c)}
 .alert{border-radius:6px;background:var(--bad-bg);color:var(--bad);padding:4px 8px;font-size:.82rem;font-weight:700}
 .padchk{display:flex;align-items:center;gap:7px;border-radius:7px;background:var(--unk-bg);color:var(--unk);border:1px solid #f0d08a;padding:6px 9px;font-size:.84rem;font-weight:700}
 .padchk::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--unk);flex:none}
@@ -815,7 +815,7 @@ function feedHtml(){
   const ev = [], now = Date.now(), today = new Date().setHours(0,0,0,0);
   M.forEach(m=>{ if (DORMANT.has(m.no)) return;
     if (m.status==='RUN' && isBad(m)) ev.push({t:mesAt?+new Date(mesAt):now, c:'var(--bad)', s:`<b>${m.no}호기</b> 불량률 ${ngRate(m).toFixed(1)}% · ${esc(m.part||'')}`, k:'bad', pr:1});
-    if (m.status!=='RUN' && m.status!=='NONE' && m.status!=='PLAN'){ const st = ST[m.status]||ST.STOP; ev.push({t:m.since||now, c:`var(${st[2]})`, s:`<b>${m.no}호기</b> ${S(st)}${stopWhy(m)?' · '+esc(L(stopWhy(m).n)):''}`, pr:3}); }
+    if (m.status!=='RUN' && m.status!=='NONE' && m.status!=='PLAN'){ const st = ST[m.status]||ST.STOP; ev.push({t:m.since||now, c:`var(${st[2]})`, s:`<b>${m.no}호기</b> ${stopWhy(m)?esc(L(stopWhy(m).n)):S(st)}`, pr:3}); }
     if (m.status==='RUN' && m.mold){ const r = lastMaintMold(m.mold,'pad'); if (isCoating(m) && r && CFG.padWarnDays && daysAgo(r._at)>=CFG.padWarnDays) ev.push({t:today, c:'var(--bad)', s:`<b>${m.no}호기</b> 흡착패드 교체 ${daysAgo(r._at)}일 지남`, day:1, pr:4});
       const c = lastMaintMold(m.mold,'clean'); if (c && CFG.cleanWarnDays && daysAgo(c._at)>=CFG.cleanWarnDays) ev.push({t:today, c:'var(--unk)', s:`<b>${m.no}호기</b> 금형 세척 ${daysAgo(c._at)}일 지남`, day:1, pr:4}); } });
   R.filter(r=>r._at>=today).forEach(r=>ev.push({t:+r._at, c:'var(--ok)', s:`<b>${r.machine}호기</b> 조건 기록 등록 · ${esc(r.technician||'')}${r.status==='이상'?' · <span style="color:var(--bad)">이상</span>':''}`, pr:r.status==='이상'?2:5}));
@@ -852,7 +852,7 @@ const FIELD_WHY = { 13:['잠시 쉬는 중','2026-12-24T09:57:35Z'], 27:['휴동
 const stopWhy = m => { if (m.status==='RUN' || !m.alarm) return null; const f = FIELD_WHY[m.no], [n0, t] = String(m.alarm).split('@'), n = f && +new Date(f[1])===m.since ? f[0] : n0, at = t ? new Date(t) : null;
   return { n, at: at && !isNaN(at) ? at : null, c: /계획정지|휴동|쉬는/.test(n) ? '--stop' : /금형\/지그교체/.test(n) ? '--mold' : /미등록/.test(n) ? '--unk' : '--alarm' }; };
 function card(m){
-  const s = ST[m.status] || ST.STOP, lr = lastRec(m.no, m.mold) || lastRec(m.no), cur = m.mold ? lastRec(m.no, m.mold) : lr;
+  const w = stopWhy(m), s = w ? [L(w.n),L(w.n),w.c] : ST[m.status] || ST.STOP, lr = lastRec(m.no, m.mold) || lastRec(m.no), cur = m.mold ? lastRec(m.no, m.mold) : lr;
   const has = m.status !== 'NONE', eff = m.target ? Math.round(m.prod/m.target*100) : 0, rate = ngRate(m), d = v => has ? v : '-';
   const ctd = m.stdCt && m.ct ? Math.round((m.ct/m.stdCt-1)*100) : null;
   const prod = m.part || lr?.product || '', mold = m.mold || lr?.mold || '';
@@ -862,7 +862,7 @@ function card(m){
       <span class="pill ${m.status==='RUN'?'run':''}"><i></i>${S(s)}</span></div>
     <div class="mc-b">
       <div class="pntop"><div class="pnl"><div class="pn" title="${esc(prod)}">${esc(prod||L('제품 정보 없음'))}</div>${wkrHtml(m.worker)}${isCoating(m)?`<div class="padchk">${L('코팅품 · 흡착패드 확인')}</div>${(()=>{ const r=lastMaintMold(mold,'pad'); if(!r) return ''; const dd=daysAgo(r._at), warn=CFG.padWarnDays&&dd>=CFG.padWarnDays; return `<div class="padwhen${warn?' warn':''}"><span>${L('흡착패드 교체')}</span><b>${fmt(r._at)}</b><em>${dd}${lang==='vi'?' '+L('일 전'):'일 전'}${warn?' · '+L('초과'):''}</em></div>`; })()}`:''}</div>${m.item_code&&PH.get(m.item_code)?`<button type="button" class="pphoto" data-ph="${esc(m.item_code)}" title="제품 사진 크게 보기"><img loading="lazy" src="${PH.get(m.item_code)}" alt="제품 사진"></button>`:''}</div>
-      ${(()=>{ const w=stopWhy(m); return w?`<div class="alert why" style="background:color-mix(in srgb,var(${w.c}) 12%,#fff);color:var(${w.c})"><b>${esc(L(w.n))}</b>${w.at?`<span>${fmt(w.at)}${lang==='vi'?'':'부터'}</span>`:''}</div>`:''; })()}
+      ${w&&w.at?`<div class="why">${fmt(w.at)}${lang==='vi'?'':'부터'}</div>`:''}
       ${isBad(m)?`<div class="alert">${L('불량 높음 · 실불량')} ${rate.toFixed(1)}%</div>`:''}
       <div class="prog"><div class="row"><span>${L('달성')} <b>${d(m.prod.toLocaleString())}</b> / ${d(m.target.toLocaleString())}</span><b>${has&&m.target?eff+'%':'-'}</b></div><div class="t"><i style="width:${has?Math.min(100,eff):0}%"></i></div></div>
       ${has&&m.lr?`<div class="lr"><span>${L('양품')}</span>${m.lr.map(([sd,g])=>`<b>${sd?`<i>${sd}</i>`:''}${g.toLocaleString()}</b>`).join('')}</div>`:''}
