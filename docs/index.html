@@ -297,6 +297,7 @@ select,input,textarea{border:1px solid var(--line);border-radius:4px;padding:7px
 body{background:var(--bg);font-feature-settings:"tnum";-webkit-font-smoothing:antialiased}
 #top{background:#11161d;border-bottom:0;box-shadow:0 1px 0 #1e2530}
 .topnav a{color:#aeb6c2;font-size:.98rem}.topnav a.on{color:#fff;border-bottom-color:#ff5a60;background:#1e2530}.topnav a:hover{background:#1a2029}
+@media(min-width:721px) and (max-width:1500px){.topnav a{padding:0 11px;font-size:.93rem}}
 #side{background:#11161d;border-right:0;color:#c9d0da}
 .side-title{background:#11161d!important;color:#fff!important;border-bottom:1px solid #1e2530}.side-title small{color:#7d8794}
 .side-act{border-bottom:1px solid #1e2530}.nsec{border-bottom:1px solid #1a2029}
@@ -363,6 +364,13 @@ select,input,textarea{border-radius:10px;background:#fff}
 .feed-l div{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line2);font-size:.86rem}
 @media(max-width:720px){.feed-l{grid-template-columns:minmax(0,1fr)}.feed-h b,.feed-h span,.alm{white-space:nowrap}}
 .feed-l i{width:8px;height:8px;border-radius:50%;flex:none}.feed-l span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.feed-l small{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dh{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:4px 0 12px}.dh b{font-size:1.2rem}.dh span{color:var(--mut);font-size:.85rem}
+.dl{list-style:none;margin:0 0 16px;padding:0;background:#fff;border-radius:14px;box-shadow:var(--sh);overflow:hidden}.dl>li{padding:12px 16px;border-top:1px solid var(--line2)}.dl>li:first-child{border-top:0}
+.dt{display:grid;grid-template-columns:minmax(84px,130px) 1fr auto auto;gap:4px 12px;align-items:center}.dt>b{font-size:1rem}.dt .bar3{height:8px;border-radius:4px;background:var(--line2);overflow:hidden}.dt .bar3 i{display:block;height:100%;border-radius:4px;background:var(--bad)}.dt .q{font-weight:800;text-align:right;min-width:62px}@media(max-width:720px){.dt{grid-template-columns:1fr auto auto}.dt .bar3{grid-column:1/-1;order:5}.dt small{order:6}}
+.dt small{grid-column:1/-1;color:var(--mut);font-size:.8rem}
+.dm{margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--unk-bg);display:flex;gap:10px;align-items:flex-start}.dm p{margin:0;flex:1;white-space:pre-wrap;word-break:break-word}.dm small{display:block;color:var(--mut);font-size:.78rem;margin-top:2px}.dm button{border:0;background:none;color:var(--mut);cursor:pointer;font-size:.9rem;padding:2px 6px}
+.dpick{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0}.dpick b{display:block}.dpick span{color:var(--mut);font-size:.83rem}
+#dform textarea{width:100%;min-height:64px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;resize:vertical;box-sizing:border-box}
 .fres{margin-top:12px}.fv{display:flex;gap:14px;align-items:center;padding:18px 20px;border-radius:14px;margin-bottom:12px}.fv>span{font-size:2rem;font-weight:900;line-height:1}.fv b{display:block;font-size:1.35rem}.fv small{display:block;font-size:.85rem;margin-top:3px;opacity:.85}
 .fv.ok{background:#eaf7ef;color:#12805c;border:1px solid #bfe5cf}.fv.no{background:#fdecec;color:#c62828;border:1px solid #f5c2c2}
 .fl{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}.fl li{padding:11px 16px;border-top:1px solid var(--line)}.fl li:first-child{border-top:0}.fl li b{display:block;font-size:.95rem}.fl li span{font-size:.8rem;color:var(--mut)}
@@ -382,6 +390,7 @@ select,input,textarea{border-radius:10px;background:#fff}
     <a href="#engineers" data-v="engineers" data-t="기사별 기록">기사별 기록</a>
     <a href="#molds" data-v="molds" data-t="동일 금형">동일 금형</a>
     <a href="#find" data-v="find" data-t="품번 조회">품번 조회</a>
+    <a href="#defect" data-v="defect" data-t="불량 이력">불량 이력</a>
     <a href="#lens" data-v="lens" data-t="렌즈 한도기준">렌즈 한도기준</a>
     <a href="#stock" data-v="stock" id="nav-stock" style="display:none">재고 현황</a>
   </nav>
@@ -397,6 +406,7 @@ select,input,textarea{border-radius:10px;background:#fff}
     <div class="nsec"><a class="nsec-t" href="#engineers" data-v="engineers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span data-t="사출기사별 기록">사출기사별 기록</span></a></div>
     <div class="nsec"><a class="nsec-t" href="#molds" data-v="molds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg><span data-t="동일 금형 기록">동일 금형 기록</span></a></div>
     <div class="nsec"><a class="nsec-t" href="#find" data-v="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span data-t="품번 조회 (우리 제품?)">품번 조회 (우리 제품?)</span></a></div>
+    <div class="nsec"><a class="nsec-t" href="#defect" data-v="defect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/></svg><span data-t="불량 이력">불량 이력</span></a></div>
     <div class="nsec"><a class="nsec-t" href="#lens" data-v="lens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span data-t="렌즈 한도기준">렌즈 한도기준</span></a><div id="sq-lens"></div></div>
     <div class="nsec" id="nsec-stock" style="display:none"><a class="nsec-t" href="#stock" data-v="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg><span>재고 현황</span></a></div>
     <div class="side-foot">기록은 바로 반영 · MES 숫자는 10분마다 갱신<br><a href="#" id="adm" data-t="관리자 로그인">관리자 로그인</a></div>
@@ -435,6 +445,12 @@ select,input,textarea{border-radius:10px;background:#fff}
       <div class="ph"><div class="ph-t"><h1>품번 조회</h1><p>품번·품명·금형번호 일부를 넣으면 3공장 제품인지 바로 보여줘요. (3공장 MES 2026년 실적 기준)</p></div></div>
       <input id="fq" class="gq" type="search" placeholder="예: 00358553 · NQ5 AIM · 2152" autocomplete="off">
       <div id="fres" class="fres"></div>
+    </section>
+
+    <section id="v-defect" hidden>
+      <div class="ph"><div class="ph-t"><h1 data-t="불량 이력">불량 이력</h1><p data-t="제품을 치면 올해 나온 불량 유형이 보이고, 불량마다 메모를 남길 수 있어요.">제품을 치면 올해 나온 불량 유형이 보이고, 불량마다 메모를 남길 수 있어요.</p></div></div>
+      <input id="dq" class="gq" type="search" placeholder="제품명·품번·금형번호 (예: LX3 R/RR · 2941)" autocomplete="off">
+      <div id="dres" class="fres"></div>
     </section>
 
     <section id="v-maint" hidden>
@@ -563,6 +579,7 @@ const VI = {
   '지금 가동':'Đang chạy','오늘 양품':'Hàng tốt hôm nay','불량률':'Tỷ lệ lỗi','지금 불량률':'Lỗi hiện tại','이번 주 불량률':'Lỗi tuần này','비가동':'Dừng','오늘 조건 기록':'Ghi chép hôm nay','미확인 · 이상':'Chưa XN · Bất thường',
   '전체':'Tất cả','가동 중':'Đang chạy','비가동 중':'Dừng','불량 알림':'Cảnh báo lỗi','C/T 느림':'C/T chậm','현재 금형 조건 기록 없음':'Chưa có thông số khuôn',
   '간단히':'Gọn','자세히':'Chi tiết',
+  '불량 이력':'Lịch sử lỗi','제품을 치면 올해 나온 불량 유형이 보이고, 불량마다 메모를 남길 수 있어요.':'Nhập sản phẩm để xem các loại lỗi trong năm và ghi chú cho từng lỗi.',
   '계획정지':'Dừng theo kế hoạch','휴동설비':'Máy nghỉ','금형/지그교체':'Thay khuôn/jig','품질대응/대기':'Xử lý chất lượng','설비고장':'Hỏng máy','금형트러블':'Sự cố khuôn','자재부족':'Thiếu vật liệu','인력부족':'Thiếu người','재료교환/청소':'Đổi liệu/vệ sinh','시사출':'Ép thử',
   '금형 정보 없음':'Chưa có khuôn','작업자':'Người vận hành','주간':'Ca ngày','야간':'Ca đêm','제품 정보 없음':'Chưa có sản phẩm','코팅품 · 흡착패드 확인':'Hàng phủ · Kiểm tra pad hút',
   '지시':'Lệnh SX','양품':'Hàng tốt','불량':'Lỗi','효율':'Hiệu suất',
@@ -643,7 +660,7 @@ async function sbOnce(path, opt = {}){
 async function sbAll(path){   // 서버가 1회 1000행까지만 줘서 나눠 받음(첫 장이 꽉 차면 4장씩 한꺼번에)
   const pg = o => sb(`${path}&order=id.asc&limit=1000&offset=${o}`); let out = await pg(0); if (out.length<1000) return out;
   for (let o=1000;;o+=4000){ const bs = await Promise.all([0,1000,2000,3000].map(d=>pg(o+d))); bs.forEach(b=>out = out.concat(b)); if (bs.some(b=>b.length<1000)) return out; } }
-let M = [], R = [], MT = [], mesAt = null, PH = new Map(), PHS = new Map();
+let M = [], R = [], MT = [], DM = [], mesAt = null, PH = new Map(), PHS = new Map();
 const ctHist = new Map();
 /* 사진 캐시(IndexedDB) — 전송량(egress) 절감: 사진은 폰에 한 번만 받고, 바뀐 것만 다시 받음 */
 const _sv = new URLSearchParams(location.search).get('v')||''; if(_sv && localStorage.getItem('f3v')!==_sv){ localStorage.setItem('f3v',_sv); indexedDB.deleteDatabase('f3cache'); }
@@ -688,7 +705,7 @@ async function withLR(ms){
 }
 let fresh = false;   // 이번에 연 뒤 서버에서 새 값을 받았는지
 function applyLive(ms, mts, stds){
-  if (mts) MT = mts.map(m=>({ ...m, _at:new Date(m.at) }));
+  if (mts){ const a = mts.map(m=>({ ...m, _at:new Date(m.at) })); MT = a.filter(m=>m.kind!=='defect'); DM = a.filter(m=>m.kind==='defect'); }   // 불량 메모는 정비 이력과 같은 표를 쓰고 화면에서만 나눔
   if (stds) STD = new Map(stds.map(s=>[s.mold,s]));
   const got = new Map(ms.map(m=>[+m.no, m]));
   mesAt = ms.reduce((a,m)=>m.updated_at > a ? m.updated_at : a, '') || null;
@@ -1453,13 +1470,13 @@ $('mtf').addEventListener('submit', async e=>{
 });
 
 /* ---------- 화면 전환 / 이벤트 ---------- */
-const VIEWS = ['machines','list','engineers','molds','new','lens','maint','find'];
+const VIEWS = ['machines','list','engineers','molds','new','lens','maint','find','defect'];
 function route(){
   let h = location.hash.slice(1);
   if (h.startsWith('m-')){ mf = h.slice(2); history.replaceState(null,'','#machines'); h = 'machines'; }
   if (h.startsWith('l-')){ const k = h.slice(2); fillSel(); ['lno','lw','ls','lk'].forEach(id=>$(id).value=''); $('lq').value=''; lf.p = k==='today' ? '1' : 'all'; if (k==='un') $('ls').value='미확인'; if (k==='ng') $('ls').value='이상'; lstd = k==='std'; history.replaceState(null,'','#list'); h = 'list'; }
   const v = VIEWS.includes(h) ? h : 'machines';
-  $('v-machines').hidden = v!=='machines'; $('v-list').hidden = v!=='list'; $('v-group').hidden = !['engineers','molds'].includes(v); $('v-new').hidden = v!=='new'; $('v-lens').hidden = v!=='lens'; $('v-maint').hidden = v!=='maint'; $('v-stock').hidden = v!=='stock'; $('v-find').hidden = v!=='find';
+  $('v-machines').hidden = v!=='machines'; $('v-list').hidden = v!=='list'; $('v-group').hidden = !['engineers','molds'].includes(v); $('v-new').hidden = v!=='new'; $('v-lens').hidden = v!=='lens'; $('v-maint').hidden = v!=='maint'; $('v-stock').hidden = v!=='stock'; $('v-find').hidden = v!=='find'; $('v-defect').hidden = v!=='defect';
   document.querySelectorAll('[data-v]').forEach(a=>a.classList.toggle('on', a.dataset.v===v)); sideCounts();
   if (v==='machines') renderMachines();
   if (v==='list'){ fillSel(); renderList(); }
@@ -1468,7 +1485,67 @@ function route(){
   if (v==='lens') renderLens();
   if (v==='maint') initMaint();
   if (v==='find') setTimeout(()=>$('fq').focus(),50);
+  if (v==='defect' && !dCur) dHome();
 }
+
+// ---- 불량 이력: 제품별 MES 불량 유형 + 메모 (검색할 때만 불러옴) ----
+let dT = 0, dSeq = 0, dCur = null, dGrp = [];
+const D_SKIP = /허수|수량부족|샘플/;   // 실제 불량이 아닌 등록
+const dBase = n => String(n||'').replace(/[\s\-_,(]*\b(LH|RH)\b\)?/g,'').replace(/\s+/g,' ').trim();
+const dDay = d => `${+d.slice(5,7)}/${+d.slice(8,10)}`;
+const dMemo = m => `<div class="dm"><p>${m.data?.defect?`<b>${esc(m.data.defect)}</b> `:''}${esc(m.note)}<small>${esc(m.worker||'')} · ${fmt(m._at)}</small></p><button type="button" data-dmdel="${esc(m.id)}" title="메모 삭제">✕</button></div>`;
+function dHome(){ dCur = null; const l = DM.slice().sort((a,b)=>b._at-a._at).slice(0,20);
+  $('dres').innerHTML = l.length ? `<div class="fsub">최근 메모</div><ul class="dl">${l.map(m=>`<li><button type="button" class="dpick" data-dq="${esc(m.data?.product||m.mold)}"><b>${esc(m.data?.product||m.mold)}</b></button>${dMemo(m)}</li>`).join('')}</ul>` : '<p class="note">제품명이나 금형번호를 넣어 주세요.</p>'; }
+async function dRun(){
+  const q = $('dq').value.replace(/[(),*%"]/g,' ').trim(), seq = ++dSeq; dCur = null;
+  if (q.length < 2){ dHome(); return; }
+  $('dres').innerHTML = '<p class="note">찾는 중…</p>';
+  try {
+    const flt = q.split(/\s+/).slice(0,6).map(w=>{ const e = encodeURIComponent('*'+w+'*'); return `or(item_code.ilike.${e},item_name.ilike.${e},mold.ilike.${e})`; }).join(',');
+    const rows = await sb(`mes_result?select=item_code,item_name,mold,machine,work_day&and=(${flt})&order=work_day.desc&limit=1000`);
+    if (seq !== dSeq) return;
+    const by = new Map(); rows.forEach(r=>{ if (!r.item_code) return; const k = dBase(r.item_name)||r.item_code; if (!by.has(k)) by.set(k,{ name:k, codes:new Set(), molds:new Set(), mc:new Set(), last:r.work_day }); const g = by.get(k); g.codes.add(r.item_code); if (r.mold) g.molds.add(r.mold); g.mc.add(r.machine); });
+    dGrp = [...by.values()]; const same = dGrp.findIndex(g=>g.name.toLowerCase()===q.replace(/\s+/g,' ').toLowerCase());
+    if (dGrp.length===1 || same>=0){ dOpen(dGrp[Math.max(0,same)]); return; }
+    $('dres').innerHTML = dGrp.length ? `<div class="fsub">제품을 골라 주세요 (${dGrp.length})</div><ul class="dl">${dGrp.slice(0,40).map((g,i)=>`<li><button type="button" class="dpick" data-dg="${i}"><b>${esc(g.name)}</b><span>${[...g.molds].map(esc).join(', ')||'-'} · ${[...g.mc].sort((a,b)=>a-b).map(n=>n+'호기').join(', ')} · 최근 ${dDay(g.last)}</span></button></li>`).join('')}</ul>` : '<p class="note">올해 3공장에서 찍은 제품 중에 없어요.</p>';
+  } catch { if (seq===dSeq) $('dres').innerHTML = '<p class="note">조회 실패. 인터넷 확인 후 다시.</p>'; }
+}
+async function dOpen(g){
+  const seq = ++dSeq; dCur = g; $('dres').innerHTML = '<p class="note">불러오는 중…</p>';
+  try {
+    const yr = new Date().getFullYear(), rows = await sb(`mes_defect_day?select=work_day,machine,defect_name,qty&item_code=in.(${[...g.codes].map(c=>encodeURIComponent('"'+c+'"')).join(',')})&work_day=gte.${yr}-01-01&qty=gt.0&order=work_day.desc&limit=1000`);
+    if (seq !== dSeq) return;
+    const t = new Map(); rows.forEach(r=>{ const n = r.defect_name||'기타'; if (D_SKIP.test(n)) return; if (!t.has(n)) t.set(n,{ n, q:0, days:new Set(), last:r.work_day, no:r.machine }); const x = t.get(n); x.q += +r.qty||0; x.days.add(r.work_day); });
+    g.types = [...t.values()].sort((a,b)=>b.q-a.q); g.from = rows.length>=1000 ? rows[rows.length-1].work_day : '';
+    if (auth && !LENS){ try { await loadLens(); } catch {} } if (seq !== dSeq) return;
+    dDraw();
+  } catch { if (seq===dSeq) $('dres').innerHTML = '<p class="note">조회 실패. 인터넷 확인 후 다시.</p>'; }
+}
+function dDraw(){
+  const g = dCur; if (!g) return; const mx = Math.max(1,...g.types.map(x=>x.q)), ms = DM.filter(m=>m.data?.product===g.name || (m.data?.codes||[]).some(c=>g.codes.has(c))).sort((a,b)=>b._at-a._at);
+  const nm = x => String(x||'').toLowerCase().replace(/[^a-z0-9가-힣]/g,''), ln = auth && LENS ? LENS.filter(x=>x.product && nm(dBase(x.product)) && (nm(g.name).includes(nm(dBase(x.product))) || nm(dBase(x.product)).includes(nm(g.name)))) : [];
+  const has = new Set(g.types.map(x=>x.n)), etc = ms.filter(m=>!has.has(m.data?.defect));
+  $('dres').innerHTML = `<div class="dh"><b>${esc(g.name)}</b><span>${[...g.molds].map(esc).join(', ')||'-'} · ${[...g.mc].sort((a,b)=>a-b).map(n=>n+'호기').join(', ')}</span>${ln.length?`<button type="button" class="gchip" data-dlens="${esc(ln[0].product)}">한도 사진 ${ln.length}건</button>`:''}<button type="button" class="gchip" data-dt="">+ 메모</button></div>`
+    + `<form id="dform" class="qreg" autocomplete="off" hidden><div class="qreg-row"><label>불량 유형<input id="dtype" list="dtypes" placeholder="예: 은선"><datalist id="dtypes">${g.types.map(x=>`<option value="${esc(x.n)}">`).join('')}</datalist></label><label>이름<input id="dwho" list="dwhos" required placeholder="작성자"><datalist id="dwhos">${WORKERS.map(w=>`<option value="${esc(w)}">`).join('')}</datalist></label></div><label style="margin-top:10px">메모<textarea id="dnote" required placeholder="예: 게이트 쪽 은선, 건조 온도 올리고 없어짐"></textarea></label><div class="qreg-act"><span class="note" id="dmsg"></span><button class="btn pri" type="submit">메모 저장</button></div></form>`
+    + (g.types.length ? `<div class="fsub">올해 나온 불량 (LH·RH 합계)</div><ul class="dl">${g.types.map(x=>`<li><div class="dt"><b>${esc(x.n)}</b><span class="bar3"><i style="width:${Math.max(2,x.q/mx*100)}%"></i></span><span class="q">${x.q.toLocaleString()}개</span><button type="button" class="gchip" data-dt="${esc(x.n)}">+ 메모</button><small>${x.days.size}일 발생 · 최근 ${dDay(x.last)} ${x.no}호기</small></div>${ms.filter(m=>m.data?.defect===x.n).map(m=>dMemo({ ...m, data:{} })).join('')}</li>`).join('')}</ul>` : '<p class="note">올해 등록된 불량이 없어요.</p>')
+    + (etc.length ? `<div class="fsub">그 밖의 메모</div><ul class="dl">${etc.map(m=>`<li>${dMemo(m)}</li>`).join('')}</ul>` : '')
+    + `<p class="note">MES 불량 등록 기준이고, 사출 뒤 공정에서 등록한 불량도 들어 있어 카드의 불량 수와 다를 수 있어요. 허수불량·수량부족·샘플은 뺐어요.${g.from?` 기록이 많아 ${dDay(g.from)}부터만 셌어요.`:''}</p>`;
+  try { $('dwho').value = localStorage.getItem('f3who')||''; } catch {}
+}
+$('dq').addEventListener('input', ()=>{ clearTimeout(dT); dT = setTimeout(dRun, 450); });
+$('dres').addEventListener('submit', async e=>{ e.preventDefault(); const g = dCur, b = e.target.querySelector('[type=submit]'); if (!g) return;
+  const note = $('dnote').value.trim(), who = $('dwho').value.trim(); if (!note || !who) return;
+  const row = { id:crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), machine:null, mold:[...g.molds][0]||'-', kind:'defect', at:new Date().toISOString(), worker:who, note, data:{ src:'f3-site', product:g.name, codes:[...g.codes], defect:$('dtype').value.trim() } };
+  b.disabled = true; $('dmsg').textContent = '저장 중…';
+  try { await sb('maintenance', { method:'POST', headers:{ Prefer:'return=minimal' }, body:JSON.stringify(row) }); DM.unshift({ ...row, _at:new Date(row.at) }); try { localStorage.setItem('f3who', who); } catch {} if (dCur===g){ dDraw(); } }
+  catch { b.disabled = false; $('dmsg').textContent = '저장 실패. 인터넷 확인 후 다시.'; } });
+$('dres').addEventListener('click', async e=>{
+  const g = e.target.closest('[data-dg]'); if (g){ dOpen(dGrp[+g.dataset.dg]); return; }
+  const q = e.target.closest('[data-dq]'); if (q){ $('dq').value = q.dataset.dq; dRun(); return; }
+  const t = e.target.closest('[data-dt]'); if (t){ $('dform').hidden = false; $('dtype').value = t.dataset.dt; $('dnote').focus(); $('dform').scrollIntoView({ block:'center' }); return; }
+  const l = e.target.closest('[data-dlens]'); if (l){ $('lensq').value = l.dataset.dlens; location.hash = '#lens'; return; }
+  const d = e.target.closest('[data-dmdel]'); if (d && confirm('이 메모를 삭제할까요?')){ try { await sb(`maintenance?id=eq.${encodeURIComponent(d.dataset.dmdel)}&kind=eq.defect`, { method:'DELETE', headers:{ Prefer:'return=minimal' } }); DM = DM.filter(m=>m.id!==d.dataset.dmdel); dCur ? dDraw() : dHome(); } catch { alert('삭제 실패. 인터넷 확인 후 다시 시도해 주세요.'); } }
+});
 
 // ---- 품번 조회: 3공장 제품인지 확인 (검색할 때만 불러옴) ----
 let MOLDS = null, fT = 0, fSeq = 0;
@@ -1573,7 +1650,7 @@ document.addEventListener('click', async e=>{ if (!e.target.closest('[data-alarm
   else { localStorage.setItem('f3alarm','1'); beep(); if ('Notification' in window && Notification.permission==='default') { try { await Notification.requestPermission(); } catch {} }
     ALM = {}; checkAlarm(); }
   $('feed').innerHTML = feedHtml(); });
-const SOFT = ['new','lens','maint','find'];   // 입력 중일 수 있는 화면은 새로고침 때 다시 그리지 않음
+const SOFT = ['new','lens','maint','find','defect'];   // 입력 중일 수 있는 화면은 새로고침 때 다시 그리지 않음
 let busy = null, reT = 0, lastTry = 0, booted = false, lastSig = '';
 // '주간 A · 야간 B' → 지금 교대는 진하게, 다른 교대는 연하게
 function wkrHtml(w){
