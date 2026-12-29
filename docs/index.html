@@ -563,7 +563,7 @@ const VI = {
   '지금 가동':'Đang chạy','오늘 양품':'Hàng tốt hôm nay','불량률':'Tỷ lệ lỗi','지금 불량률':'Lỗi hiện tại','이번 주 불량률':'Lỗi tuần này','비가동':'Dừng','오늘 조건 기록':'Ghi chép hôm nay','미확인 · 이상':'Chưa XN · Bất thường',
   '전체':'Tất cả','가동 중':'Đang chạy','비가동 중':'Dừng','불량 알림':'Cảnh báo lỗi','C/T 느림':'C/T chậm','현재 금형 조건 기록 없음':'Chưa có thông số khuôn',
   '간단히':'Gọn','자세히':'Chi tiết',
-  '계획정지':'Dừng theo kế hoạch','휴동설비':'Máy nghỉ','잠시 쉬는 중':'Tạm nghỉ','금형/지그교체':'Thay khuôn/jig','품질대응/대기':'Xử lý chất lượng','설비고장':'Hỏng máy','금형트러블':'Sự cố khuôn','자재부족':'Thiếu vật liệu','인력부족':'Thiếu người','재료교환/청소':'Đổi liệu/vệ sinh','시사출':'Ép thử','사유 미등록':'Chưa ghi lý do',
+  '계획정지':'Dừng theo kế hoạch','휴동설비':'Máy nghỉ','금형/지그교체':'Thay khuôn/jig','품질대응/대기':'Xử lý chất lượng','설비고장':'Hỏng máy','금형트러블':'Sự cố khuôn','자재부족':'Thiếu vật liệu','인력부족':'Thiếu người','재료교환/청소':'Đổi liệu/vệ sinh','시사출':'Ép thử',
   '금형 정보 없음':'Chưa có khuôn','작업자':'Người vận hành','주간':'Ca ngày','야간':'Ca đêm','제품 정보 없음':'Chưa có sản phẩm','코팅품 · 흡착패드 확인':'Hàng phủ · Kiểm tra pad hút',
   '지시':'Lệnh SX','양품':'Hàng tốt','불량':'Lỗi','효율':'Hiệu suất',
   '이 금형 기록':'Bản ghi khuôn này','기록':'Bản ghi','흡착패드 교체':'Thay pad hút','금형 세척':'Vệ sinh khuôn','기타 정비':'Bảo trì khác','기록 없음':'Chưa có','초과':'Quá hạn',
@@ -848,9 +848,9 @@ function renderMachines(){
 }
 // 비가동 유형: 업로더가 MES 비가동 등록에서 '사유@시작시각'으로 넣음
 // 현장에서 알려준 사유(MES 미등록). since = 그때의 마지막 작업 시작시각이라, 새 작업이 시작되면 저절로 풀림
-const FIELD_WHY = { 13:['잠시 쉬는 중','2026-12-24T09:57:35Z'], 27:['휴동설비','2026-12-24T10:04:04Z'] };
-const stopWhy = m => { if (m.status==='RUN' || !m.alarm) return null; const f = FIELD_WHY[m.no], [n0, t] = String(m.alarm).split('@'), n = f && +new Date(f[1])===m.since ? f[0] : n0, at = t ? new Date(t) : null;
-  return { n, at: at && !isNaN(at) ? at : null, c: /계획정지|휴동|쉬는/.test(n) ? '--stop' : /금형\/지그교체/.test(n) ? '--mold' : /미등록/.test(n) ? '--unk' : '--alarm' }; };
+const FIELD_WHY = { 27:['휴동설비','2026-12-24T10:04:04Z'] };
+const stopWhy = m => { if (m.status==='RUN' || !m.alarm) return null; const f = FIELD_WHY[m.no], [n0, t] = String(m.alarm).split('@'), n = f && +new Date(f[1])===m.since ? f[0] : /미등록/.test(n0) ? '비가동 중' : n0, at = t ? new Date(t) : null;
+  return { n, at: at && !isNaN(at) ? at : null, c: /계획정지|휴동/.test(n) ? '--stop' : /금형\/지그교체/.test(n) ? '--mold' : '--alarm' }; };
 function card(m){
   const w = stopWhy(m), s = w ? [L(w.n),L(w.n),w.c] : ST[m.status] || ST.STOP, lr = lastRec(m.no, m.mold) || lastRec(m.no), cur = m.mold ? lastRec(m.no, m.mold) : lr;
   const has = m.status !== 'NONE', eff = m.target ? Math.round(m.prod/m.target*100) : 0, rate = ngRate(m), d = v => has ? v : '-';
