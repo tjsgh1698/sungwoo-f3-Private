@@ -640,7 +640,7 @@ const GROUPS = [
   ['온도', ['cylinderTemperature','runner','water','hydraulicOilTemperature']],
   ['냉각 · 기타', ['coolingTime','pressure']]
 ];
-const ST = { RUN:['가동 중','Đang chạy','--run'], ALARM:['알람','Cảnh báo','--alarm'], MOLD:['금형 교체','Thay khuôn','--mold'], STOP:['비가동','Dừng','--alarm'], PLAN:['계획 정지','Dừng KH','--stop'], NONE:['MES 대기','Chờ MES','--stop'], IDLE:['휴동설비','Nghỉ','--stop'] };
+const ST = { RUN:['가동 중','Đang chạy','--run'], ALARM:['알람','Cảnh báo','--alarm'], MOLD:['금형 교체','Thay khuôn','--alarm'], STOP:['비가동','Dừng','--alarm'], PLAN:['계획 정지','Dừng KH','--alarm'], NONE:['MES 대기','Chờ MES','--stop'], IDLE:['휴동설비','Nghỉ','--stop'] };
 
 /* ---------- 데이터 ---------- */
 let auth = null;
@@ -870,7 +870,7 @@ function renderMachines(){
 // 현장에서 알려준 사유(MES 미등록). since = 그때의 마지막 작업 시작시각이라, 새 작업이 시작되면 저절로 풀림
 const FIELD_WHY = {};
 const stopWhy = m => { if (m.status==='RUN' || !m.alarm) return null; const f = FIELD_WHY[m.no], [n0, t] = String(m.alarm).split('@'), n = f && +new Date(f[1])===m.since ? f[0] : /미등록/.test(n0) ? '비가동 중' : n0, at = t ? new Date(t) : null;
-  return { n, at: at && !isNaN(at) ? at : null, c: /계획정지|휴동/.test(n) ? '--stop' : /금형\/지그교체/.test(n) ? '--mold' : '--alarm' }; };
+  return { n, at: at && !isNaN(at) ? at : null, c: '--alarm' }; };
 function card(m){
   const w = stopWhy(m), s = w ? [L(w.n),L(w.n),w.c] : ST[m.status] || ST.STOP, lr = lastRec(m.no, m.mold) || lastRec(m.no), cur = m.mold ? lastRec(m.no, m.mold) : lr;
   const has = m.status !== 'NONE', eff = m.target ? Math.round(m.prod/m.target*100) : 0, rate = ngRate(m), d = v => has ? v : '-';
